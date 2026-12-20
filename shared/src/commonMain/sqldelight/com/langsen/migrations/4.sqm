@@ -1,0 +1,19 @@
+CREATE TABLE PracticeRecordEntity_new (
+    id                      INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    deckId                  INTEGER NOT NULL,
+    question                TEXT NOT NULL,
+    suggestedAnswer         TEXT NOT NULL,
+    hasQuestionAudio        INTEGER NOT NULL DEFAULT 0,
+    questionAudio           BLOB,
+    hasSuggestedAnswerAudio INTEGER NOT NULL DEFAULT 0,
+    suggestedAnswerAudio    BLOB,
+    createdAt               INTEGER NOT NULL,
+    FOREIGN KEY (deckId) REFERENCES DeckEntity(id) ON DELETE CASCADE
+);
+
+INSERT INTO PracticeRecordEntity_new (id, deckId, question, suggestedAnswer, createdAt)
+SELECT id, deckId, question, suggestedAnswer, createdAt FROM PracticeRecordEntity;
+
+DROP TABLE PracticeRecordEntity;
+
+ALTER TABLE PracticeRecordEntity_new RENAME TO PracticeRecordEntity;

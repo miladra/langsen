@@ -1,0 +1,23 @@
+CREATE TABLE DeckEntity (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    targetLanguage TEXT NOT NULL,
+    cefrLevel TEXT NOT NULL,
+    createdAt INTEGER NOT NULL
+);
+
+selectAll:
+SELECT * FROM DeckEntity ORDER BY createdAt DESC;
+
+insert:
+INSERT INTO DeckEntity (name, targetLanguage, cefrLevel, createdAt)
+VALUES (?, ?, ?, ?);
+
+deleteById:
+DELETE FROM DeckEntity WHERE id = ?;
+
+selectById:
+SELECT * FROM DeckEntity WHERE id = ?;
+
+lastInsertId:
+SELECT last_insert_rowid();

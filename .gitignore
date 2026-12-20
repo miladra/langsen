@@ -1,0 +1,24 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+
+# IDE
+.idea/
+.kotlin/
+
+# Keystores and signing
+*.jks
+*.keystore
+
+# macOS
+.DS_Store
+
+# Android Studio captures
+captures/
+
+# Generated APK/AAB artifacts
+*.apk
+*.aab
+*.ap_

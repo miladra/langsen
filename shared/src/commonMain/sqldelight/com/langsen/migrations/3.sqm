@@ -1,0 +1,11 @@
+CREATE TABLE PracticeRecordEntity (
+    id              INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    deckId          INTEGER NOT NULL,
+    question        TEXT NOT NULL,
+    suggestedAnswer TEXT NOT NULL,
+    userAnswer      TEXT,
+    hasRecording    INTEGER NOT NULL DEFAULT 0,
+    answerAudio     BLOB,
+    createdAt       INTEGER NOT NULL,
+    FOREIGN KEY (deckId) REFERENCES DeckEntity(id) ON DELETE CASCADE
+);

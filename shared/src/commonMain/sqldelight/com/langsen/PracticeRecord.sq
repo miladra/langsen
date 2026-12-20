@@ -1,0 +1,43 @@
+CREATE TABLE PracticeRecordEntity (
+    id              INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    deckId          INTEGER NOT NULL,
+    question        TEXT NOT NULL,
+    suggestedAnswer TEXT NOT NULL,
+    hasQuestionAudio INTEGER NOT NULL DEFAULT 0,
+    questionAudio   BLOB,
+    questionAudioEngine     TEXT NOT NULL DEFAULT 'DEVICE',
+    hasSuggestedAnswerAudio INTEGER NOT NULL DEFAULT 0,
+    suggestedAnswerAudio    BLOB,
+    suggestedAnswerAudioEngine TEXT NOT NULL DEFAULT 'DEVICE',
+    createdAt               INTEGER NOT NULL,
+    FOREIGN KEY (deckId) REFERENCES DeckEntity(id) ON DELETE CASCADE
+);
+
+selectByDeck:
+SELECT id, deckId, question, suggestedAnswer, hasQuestionAudio, hasSuggestedAnswerAudio, createdAt
+FROM PracticeRecordEntity
+WHERE deckId = ?
+ORDER BY createdAt DESC, id DESC;
+
+insert:
+INSERT INTO PracticeRecordEntity (deckId, question, suggestedAnswer, createdAt)
+VALUES (?, ?, ?, ?);
+
+lastInsertId:
+SELECT last_insert_rowid();
+
+saveQuestionAudio:
+UPDATE PracticeRecordEntity
+SET hasQuestionAudio = 1, questionAudio = ?, questionAudioEngine = ?
+WHERE id = ?;
+
+saveSuggestedAnswerAudio:
+UPDATE PracticeRecordEntity
+SET hasSuggestedAnswerAudio = 1, suggestedAnswerAudio = ?, suggestedAnswerAudioEngine = ?
+WHERE id = ?;
+
+selectQuestionAudioById:
+SELECT questionAudio, questionAudioEngine FROM PracticeRecordEntity WHERE id = ?;
+
+selectSuggestedAnswerAudioById:
+SELECT suggestedAnswerAudio, suggestedAnswerAudioEngine FROM PracticeRecordEntity WHERE id = ?;

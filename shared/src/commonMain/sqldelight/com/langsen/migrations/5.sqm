@@ -1,0 +1,5 @@
+ALTER TABLE PracticeRecordEntity
+ADD COLUMN questionAudioEngine TEXT NOT NULL DEFAULT 'DEVICE';
+
+ALTER TABLE PracticeRecordEntity
+ADD COLUMN suggestedAnswerAudioEngine TEXT NOT NULL DEFAULT 'DEVICE';

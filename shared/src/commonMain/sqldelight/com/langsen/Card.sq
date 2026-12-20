@@ -1,0 +1,46 @@
+CREATE TABLE CardEntity (
+    id           INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    deckId       INTEGER NOT NULL,
+    front        TEXT    NOT NULL,
+    back         TEXT    NOT NULL,
+    grammarPattern TEXT    NOT NULL DEFAULT '',
+    createdAt    INTEGER NOT NULL,
+    intervalDays REAL    NOT NULL DEFAULT 1.0,
+    easeFactor   REAL    NOT NULL DEFAULT 2.5,
+    dueAt        INTEGER NOT NULL DEFAULT 0,
+    reviewCount  INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (deckId) REFERENCES DeckEntity(id) ON DELETE CASCADE
+);
+
+selectByDeck:
+SELECT * FROM CardEntity WHERE deckId = ? ORDER BY createdAt DESC;
+
+insert:
+INSERT INTO CardEntity (deckId, front, back, grammarPattern, createdAt)
+VALUES (?, ?, ?, ?, ?);
+
+update:
+UPDATE CardEntity SET front = ?, back = ?, grammarPattern = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM CardEntity WHERE id = ?;
+
+selectRandom:
+SELECT * FROM CardEntity WHERE deckId = ? ORDER BY RANDOM() LIMIT 1;
+
+lastInsertId:
+SELECT last_insert_rowid();
+
+selectNextDue:
+SELECT * FROM CardEntity WHERE deckId = ? AND dueAt <= ? ORDER BY dueAt ASC LIMIT 1;
+
+selectFirstUnreviewed:
+SELECT * FROM CardEntity WHERE deckId = ? AND reviewCount = 0 ORDER BY RANDOM() LIMIT 1;
+
+selectClosestDue:
+SELECT * FROM CardEntity WHERE deckId = ? ORDER BY dueAt ASC LIMIT 1;
+
+updateSrs:
+UPDATE CardEntity
+SET intervalDays = ?, easeFactor = ?, dueAt = ?, reviewCount = reviewCount + 1
+WHERE id = ?;

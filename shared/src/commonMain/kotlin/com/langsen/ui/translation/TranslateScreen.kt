@@ -1,0 +1,465 @@
+package com.langsen.ui.translation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.ClickableText
+import com.langsen.domain.model.Deck
+import com.langsen.presentation.translation.TranslationViewModel
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TranslateScreen(
+    onSettingsClick: () -> Unit,
+    onCameraClick: () -> Unit = {},
+    onGalleryImageReady: (ByteArray) -> Unit = {},
+    viewModel: TranslationViewModel = koinInject()
+) {
+    val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(state.saveSuccessMessage) {
+        state.saveSuccessMessage?.let {
+            snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short)
+            viewModel.onSaveMessageShown()
+        }
+    }
+
+    if (state.showWordSheet && state.selectedWord != null) {
+        WordBottomSheet(
+            word = state.selectedWord!!,
+            translation = state.wordTranslation,
+            isLoading = state.isTranslatingWord,
+            error = state.wordError,
+            decks = state.decks,
+            isSpeakingAnswer = state.isSpeakingAnswer,
+            speakAnswerTranscript = state.speakAnswerTranscript,
+            speakAnswerError = state.speakAnswerError,
+            onDismiss = viewModel::onDismissWordSheet,
+            onSaveCard = viewModel::onSaveCard,
+            onSpeakAnswerReady = viewModel::onSpeakAnswerReady,
+            onSpeakPermissionDenied = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Translate") },
+                actions = {
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                ),
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    tonalElevation = 0.dp,
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 0.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Practice mode",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (state.history.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = viewModel::onToggleHistory,
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
+                                    Icon(Icons.Default.History, contentDescription = null)
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = state.inputText,
+                            onValueChange = viewModel::onInputChanged,
+                            label = { Text("Text to translate") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 120.dp),
+                            maxLines = 10,
+                            shape = RoundedCornerShape(18.dp)
+                        )
+
+                        ImageInputButtons(
+                            onCameraClick = onCameraClick,
+                            onGalleryImagePicked = onGalleryImageReady,
+                            onVoiceRecordingReady = viewModel::onVoiceRecordingReady,
+                            onPermissionDenied = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+                        )
+
+                        Button(
+                            onClick = viewModel::onTranslate,
+                            enabled = !state.isTranslating && state.inputText.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            if (state.isTranslating) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                    Text("Translating…")
+                                }
+                            } else {
+                                Text("Translate")
+                            }
+                        }
+                    }
+                }
+
+                state.error?.let { errorMsg ->
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = errorMsg,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = viewModel::onRetry) {
+                                Text("Retry")
+                            }
+                        }
+                    }
+                }
+
+                if (state.translatedText.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("Translation", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            TranslatedTextView(
+                                text = state.translatedText,
+                                onWordTapped = viewModel::onWordTapped
+                            )
+                        }
+                    }
+                }
+
+                if (state.history.isNotEmpty() && state.showHistorySheet) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Translation history",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                TextButton(onClick = viewModel::onClearHistory) {
+                                    Text("Clear all")
+                                }
+                            }
+
+                            state.history.forEach { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { viewModel.onHistoryItemClicked(item) }
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = item.sourceText,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = item.translatedText,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.onRemoveHistoryItem(item) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Default.Delete, contentDescription = "Remove translation from history")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (state.isTranslating) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.28f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TranslatedTextView(text: String, onWordTapped: (String) -> Unit) {
+    val tokens = remember(text) { tokenize(text) }
+    val annotated = buildAnnotatedString {
+        tokens.forEach { token ->
+            if (token.isWord) {
+                pushStringAnnotation(tag = "WORD", annotation = token.text)
+                withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                    append(token.text)
+                }
+                pop()
+            } else {
+                append(token.text)
+            }
+        }
+    }
+    ClickableText(
+        text = annotated,
+        style = MaterialTheme.typography.bodyLarge.copy(
+            color = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { offset ->
+            annotated.getStringAnnotations(tag = "WORD", start = offset, end = offset)
+                .firstOrNull()?.let { onWordTapped(it.item) }
+        }
+    )
+}
+
+private data class Token(val text: String, val isWord: Boolean)
+
+private fun tokenize(text: String): List<Token> {
+    val result = mutableListOf<Token>()
+    val regex = Regex("[\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+")
+    regex.findAll(text).forEach { match ->
+        val t = match.value
+        result.add(Token(text = t, isWord = t.any { it.isLetter() }))
+    }
+    return result
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WordBottomSheet(
+    word: String,
+    translation: String?,
+    isLoading: Boolean,
+    error: String?,
+    decks: List<Deck>,
+    isSpeakingAnswer: Boolean,
+    speakAnswerTranscript: String?,
+    speakAnswerError: String?,
+    onDismiss: () -> Unit,
+    onSaveCard: (Long) -> Unit,
+    onSpeakAnswerReady: (ByteArray) -> Unit,
+    onSpeakPermissionDenied: (String) -> Unit
+) {
+    var showDeckPicker by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(word, style = MaterialTheme.typography.headlineSmall)
+            when {
+                isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                error != null -> Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                translation != null -> {
+                    Text(translation, style = MaterialTheme.typography.bodyLarge)
+                    Button(
+                        onClick = { showDeckPicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Save as card")
+                    }
+                    HorizontalDivider()
+                    SpeakAnswerSection(
+                        isSpeakingAnswer = isSpeakingAnswer,
+                        speakAnswerTranscript = speakAnswerTranscript,
+                        speakAnswerError = speakAnswerError,
+                        onSpeakAnswerReady = onSpeakAnswerReady,
+                        onPermissionDenied = onSpeakPermissionDenied
+                    )
+                }
+            }
+        }
+    }
+
+    if (showDeckPicker) {
+        DeckPickerDialog(
+            decks = decks,
+            onDeckSelected = { deckId ->
+                showDeckPicker = false
+                onSaveCard(deckId)
+            },
+            onDismiss = { showDeckPicker = false }
+        )
+    }
+}
+
+@Composable
+private fun SpeakAnswerSection(
+    isSpeakingAnswer: Boolean,
+    speakAnswerTranscript: String?,
+    speakAnswerError: String?,
+    onSpeakAnswerReady: (ByteArray) -> Unit,
+    onPermissionDenied: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isSpeakingAnswer) {
+            OutlinedButton(
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text("Transcribing…")
+                }
+            }
+        } else {
+            SpeakAnswerButton(
+                onRecordingReady = onSpeakAnswerReady,
+                onPermissionDenied = onPermissionDenied
+            )
+        }
+
+        speakAnswerError?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
+        if (speakAnswerTranscript != null) {
+            OutlinedTextField(
+                value = speakAnswerTranscript,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Your answer") },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeckPickerDialog(
+    decks: List<Deck>,
+    onDeckSelected: (Long) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Save to deck") },
+        text = {
+            if (decks.isEmpty()) {
+                Text("No decks found. Create a deck first.")
+            } else {
+                Column {
+                    decks.forEach { deck ->
+                        TextButton(
+                            onClick = { onDeckSelected(deck.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(deck.name, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}

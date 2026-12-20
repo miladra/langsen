@@ -1,0 +1,218 @@
+package com.langsen.presentation.translation
+
+import com.langsen.domain.usecase.CreateCardUseCase
+import com.langsen.domain.usecase.TranscribeAudioUseCase
+import com.langsen.domain.usecase.TranslateImageUseCase
+import com.langsen.domain.usecase.TranslateTextUseCase
+import com.langsen.domain.usecase.TranslateVoiceUseCase
+import com.langsen.domain.usecase.TranslateWordUseCase
+import com.langsen.domain.repository.DeckRepository
+import com.langsen.domain.repository.TranslationHistoryRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class TranslationViewModel(
+    private val translateText: TranslateTextUseCase,
+    private val translateWord: TranslateWordUseCase,
+    private val deckRepository: DeckRepository,
+    private val createCard: CreateCardUseCase,
+    private val translateImage: TranslateImageUseCase,
+    private val translateVoice: TranslateVoiceUseCase,
+    private val transcribeAudio: TranscribeAudioUseCase,
+    private val translationHistoryRepository: TranslationHistoryRepository
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val _state = MutableStateFlow(TranslationState())
+    val state: StateFlow<TranslationState> = _state.asStateFlow()
+
+    init {
+        scope.launch {
+            deckRepository.getDecks().collect { decks ->
+                _state.update { it.copy(decks = decks) }
+            }
+        }
+        scope.launch {
+            _state.update { it.copy(history = translationHistoryRepository.getHistory()) }
+        }
+    }
+
+    fun onInputChanged(text: String) = _state.update { it.copy(inputText = text) }
+
+    fun onTranslate() {
+        val text = _state.value.inputText.trim()
+        if (text.isBlank()) return
+        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingImageBytes = null, pendingAudioBytes = null) }
+        scope.launch {
+            runCatching { translateText(text) }.fold(
+                onSuccess = { result ->
+                    _state.update { it.copy(isTranslating = false, translatedText = result) }
+                    translationHistoryRepository.addTranslation(text, result)
+                    _state.update { it.copy(history = translationHistoryRepository.getHistory()) }
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(isTranslating = false, error = e.message ?: "Translation failed") }
+                }
+            )
+        }
+    }
+
+    fun onHistoryItemClicked(item: com.langsen.domain.repository.TranslationHistoryItem) {
+        _state.update { it.copy(inputText = item.sourceText, translatedText = item.translatedText, showHistorySheet = false) }
+    }
+
+    fun onRemoveHistoryItem(item: com.langsen.domain.repository.TranslationHistoryItem) {
+        scope.launch {
+            translationHistoryRepository.removeTranslation(item)
+            _state.update { it.copy(history = translationHistoryRepository.getHistory()) }
+        }
+    }
+
+    fun onClearHistory() {
+        scope.launch {
+            translationHistoryRepository.clear()
+            _state.update { it.copy(history = emptyList()) }
+        }
+    }
+
+    fun onToggleHistory() {
+        _state.update { it.copy(showHistorySheet = !it.showHistorySheet) }
+    }
+
+    fun onWordTapped(word: String) {
+        val context = _state.value.translatedText
+        _state.update {
+            it.copy(
+                selectedWord = word,
+                wordTranslation = null,
+                wordError = null,
+                isTranslatingWord = true,
+                showWordSheet = true
+            )
+        }
+        scope.launch {
+            runCatching { translateWord(word, context) }.fold(
+                onSuccess = { result ->
+                    _state.update { it.copy(isTranslatingWord = false, wordTranslation = result) }
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(isTranslatingWord = false, wordError = e.message ?: "Word translation failed") }
+                }
+            )
+        }
+    }
+
+    fun onDismissWordSheet() = _state.update {
+        it.copy(
+            showWordSheet = false,
+            selectedWord = null,
+            wordTranslation = null,
+            wordError = null,
+            isSpeakingAnswer = false,
+            speakAnswerTranscript = null,
+            speakAnswerError = null
+        )
+    }
+
+    fun onSpeakAnswerReady(audioBytes: ByteArray) {
+        _state.update { it.copy(isSpeakingAnswer = true, speakAnswerTranscript = null, speakAnswerError = null) }
+        scope.launch {
+            runCatching { transcribeAudio(audioBytes, "") }.fold(
+                onSuccess = { transcript ->
+                    _state.update { it.copy(isSpeakingAnswer = false, speakAnswerTranscript = transcript) }
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(isSpeakingAnswer = false, speakAnswerError = e.message ?: "Could not transcribe speech") }
+                }
+            )
+        }
+    }
+
+    fun onSaveCard(deckId: Long) {
+        val s = _state.value
+        val word = s.selectedWord ?: return
+        val translation = s.wordTranslation ?: return
+        scope.launch {
+            runCatching { createCard(deckId, word, translation) }.fold(
+                onSuccess = {
+                    val deckName = s.decks.find { it.id == deckId }?.name ?: "selected deck"
+                    _state.update {
+                        it.copy(
+                            showWordSheet = false,
+                            selectedWord = null,
+                            wordTranslation = null,
+                            saveSuccessMessage = "Saved to $deckName"
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(wordError = e.message ?: "Failed to save card") }
+                }
+            )
+        }
+    }
+
+    fun onSaveMessageShown() = _state.update { it.copy(saveSuccessMessage = null) }
+
+    fun onOcrTextReceived(text: String) = onInputChanged(text)
+
+    fun onImageCapturedForTranslation(imageBytes: ByteArray) {
+        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingImageBytes = imageBytes, pendingAudioBytes = null) }
+        scope.launch {
+            runCatching { translateImage(imageBytes) }.fold(
+                onSuccess = { result ->
+                    val source = _state.value.inputText.trim()
+                    _state.update { it.copy(isTranslating = false, translatedText = result, pendingImageBytes = null) }
+                    if (source.isNotBlank()) {
+                        translationHistoryRepository.addTranslation(source, result)
+                        _state.update { it.copy(history = translationHistoryRepository.getHistory()) }
+                    }
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(isTranslating = false, error = e.message ?: "Image translation failed") }
+                }
+            )
+        }
+    }
+
+    fun onVoiceRecordingReady(audioBytes: ByteArray) {
+        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingAudioBytes = audioBytes, pendingImageBytes = null) }
+        scope.launch {
+            runCatching { transcribeAudio(audioBytes, "") }.fold(
+                onSuccess = { transcript ->
+                    val currentInput = _state.value.inputText
+                    val combinedText = if (currentInput.isBlank()) {
+                        transcript
+                    } else {
+                        "${currentInput.trimEnd()}\n$transcript"
+                    }
+                    _state.update {
+                        it.copy(
+                            isTranslating = false,
+                            inputText = combinedText,
+                            translatedText = "",
+                            pendingAudioBytes = null
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(isTranslating = false, error = e.message ?: "Voice transcription failed") }
+                }
+            )
+        }
+    }
+
+    fun onRetry() {
+        val s = _state.value
+        when {
+            s.pendingImageBytes != null -> onImageCapturedForTranslation(s.pendingImageBytes)
+            s.pendingAudioBytes != null -> onVoiceRecordingReady(s.pendingAudioBytes)
+            else -> onTranslate()
+        }
+    }
+}
