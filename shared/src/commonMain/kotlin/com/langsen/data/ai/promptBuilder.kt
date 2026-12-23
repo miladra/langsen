@@ -110,10 +110,9 @@ internal fun buildWordExplanationPrompt(
 }
 
 internal fun buildMorphologicalVariationsPrompt(word: String): String = """
-    Create at least five distinct, natural, complete sentences using "$word". Vary the
-    context and use appropriate inflected or derived forms where natural. Do not label or
-    explain the forms.
-
+    Create natural and short sentences with "$word" in variations across the main parts of speech applicable to that language (typically Verb, Noun, Adjective, Adverb, and when relevant, Preposition, Conjunction, or Pronoun).
+    For each part of speech, provide one natural example sentence using the variation.
+    
     Return one JSON array containing at least five strings, for example:
     ["First sentence.", "Second sentence.", "Third sentence.", "Fourth sentence.", "Fifth sentence."]
     Output JSON only: no introduction, markdown, or code fences.
