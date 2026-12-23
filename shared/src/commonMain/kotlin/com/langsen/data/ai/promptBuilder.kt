@@ -114,7 +114,7 @@ internal fun buildMorphologicalVariationsPrompt(word: String): String = """
     or The word's inflectional forms in other grammatical cases such as nominative, accusative, genitive, etc.
     For each part of speech, provide one natural example sentence using the variation.
     
+    Return one JSON array containing at least five strings, for example:
+    ["First sentence.", "Second sentence.", "Third sentence.", "Fourth sentence.", "Fifth sentence."]
     Output JSON only: no introduction, markdown, or code fences.
-    Return one JSON array containing strings, for example:
-    ["First sentence.", "Second sentence.", "Third sentence."]
 """.trimIndent()
