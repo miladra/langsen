@@ -28,9 +28,13 @@ internal fun parseMorphologicalVariations(
     json: Json = Json { ignoreUnknownKeys = true }
 ): List<String> {
     val cleaned = sanitizeJsonArray(raw)
-    return json.decodeFromString<List<String>>(cleaned)
-        .map(String::trim)
-        .filter(String::isNotEmpty)
+    return try {
+        json.decodeFromString<List<String>>(cleaned)
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+    } catch (_: SerializationException) {
+        listOf(raw)
+    }
 }
 
 private fun extractMorphologicalVariations(raw: String, json: Json): List<String> {
