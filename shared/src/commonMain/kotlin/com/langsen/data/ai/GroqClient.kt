@@ -101,6 +101,16 @@ class GroqClient(
        return parseWordExplanation(groqCompletion(prompt), json)
    }
 
+   override suspend fun generateMorphologicalVariations(
+       word: String,
+       baseForm: String,
+       fullContext: String,
+       wordLang: String
+   ): List<String> {
+       val prompt = buildMorphologicalVariationsPrompt(word)
+       return parseMorphologicalVariations(groqCompletion(prompt), json)
+   }
+
    private suspend fun groqCompletion(prompt: String): String {
         @Serializable
         data class Message(val role: String, val content: String)

@@ -153,7 +153,14 @@ fun PracticeScreen(
                         }
 
                         s.wordExplanation?.let { explanation ->
-                            WordExplanationCard(explanation = explanation, onDismiss = viewModel::onDismissWordExplanation)
+                            WordExplanationCard(
+                                explanation = explanation,
+                                isLoadingMorphologicalVariations = s.isLoadingMorphologicalVariations,
+                                hasRequestedMorphologicalVariations = s.hasRequestedMorphologicalVariations,
+                                morphologicalVariationsError = s.morphologicalVariationsError,
+                                onRequestMorphologicalVariations = viewModel::onRequestMorphologicalVariations,
+                                onDismiss = viewModel::onDismissWordExplanation
+                            )
                         }
 
                         if (s.wordExplanationError != null) {
@@ -405,6 +412,10 @@ private fun ClickableWordText(
 @Composable
 private fun WordExplanationCard(
     explanation: WordExplanation,
+    isLoadingMorphologicalVariations: Boolean,
+    hasRequestedMorphologicalVariations: Boolean,
+    morphologicalVariationsError: String?,
+    onRequestMorphologicalVariations: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Card(
@@ -428,7 +439,52 @@ private fun WordExplanationCard(
             Text("Part of speech: ${explanation.partOfSpeech}")
             Text("Grammar: ${explanation.grammarExplanation}")
             Text("Origin: ${explanation.origin}")
-            Text("Etymology: ${explanation.etymology}")
+
+            if (explanation.morphologicalVariations.isEmpty() && !isLoadingMorphologicalVariations) {
+                OutlinedButton(
+                    onClick = onRequestMorphologicalVariations,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        when {
+                            morphologicalVariationsError != null -> "Retry morphological examples"
+                            hasRequestedMorphologicalVariations -> "Try again"
+                            else -> "Load morphological examples"
+                        }
+                    )
+                }
+            }
+
+            when {
+                isLoadingMorphologicalVariations -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(Modifier.size(16.dp))
+                        Text("Loading morphological examples…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                morphologicalVariationsError != null -> {
+                    Text(
+                        morphologicalVariationsError,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                explanation.morphologicalVariations.isNotEmpty() -> {
+                    Text("Morphological examples", style = MaterialTheme.typography.titleSmall)
+                    explanation.morphologicalVariations.forEach { sentence -> Text(sentence) }
+                }
+                hasRequestedMorphologicalVariations -> {
+                    Text(
+                        "No natural morphological examples found.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

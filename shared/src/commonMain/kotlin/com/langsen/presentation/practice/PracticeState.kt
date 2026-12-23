@@ -21,7 +21,10 @@ sealed class PracticeUiState {
         val speechError: String? = null,
         val isExplainingWord: Boolean = false,
         val wordExplanation: WordExplanation? = null,
-        val wordExplanationError: String? = null
+        val wordExplanationError: String? = null,
+        val isLoadingMorphologicalVariations: Boolean = false,
+        val hasRequestedMorphologicalVariations: Boolean = false,
+        val morphologicalVariationsError: String? = null
     ) : PracticeUiState()
     data class Error(val message: String, val retryAction: () -> Unit) : PracticeUiState()
 }

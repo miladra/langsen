@@ -3,6 +3,7 @@ package com.langsen.presentation.practicehistory
 import com.langsen.data.ai.TextToSpeechService
 import com.langsen.domain.model.PracticeAudioKind
 import com.langsen.domain.repository.PracticeHistoryRepository
+import com.langsen.domain.usecase.ExplainWordMorphologicalVariationsUseCase
 import com.langsen.domain.usecase.ExplainWordUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -18,15 +19,18 @@ import kotlinx.coroutines.launch
 class PracticeHistoryViewModel(
     private val practiceHistory: PracticeHistoryRepository,
     private val speech: TextToSpeechService,
-    private val explainWord: ExplainWordUseCase
+    private val explainWord: ExplainWordUseCase,
+    private val explainWordMorphologicalVariations: ExplainWordMorphologicalVariationsUseCase
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _state = MutableStateFlow(PracticeHistoryState())
     val state: StateFlow<PracticeHistoryState> = _state.asStateFlow()
     private var wordLookupId = 0
+    private var wordExplanationContext = ""
 
     fun load(deckId: Long) {
         wordLookupId++
+        wordExplanationContext = ""
         _state.update {
             it.copy(
                 isLoading = true,
@@ -35,7 +39,10 @@ class PracticeHistoryViewModel(
                 selectedWord = null,
                 wordExplanation = null,
                 isExplainingWord = false,
-                wordExplanationError = null
+                wordExplanationError = null,
+                isLoadingMorphologicalVariations = false,
+                hasRequestedMorphologicalVariations = false,
+                morphologicalVariationsError = null
             )
         }
         scope.launch {
@@ -56,13 +63,17 @@ class PracticeHistoryViewModel(
         if (selectedWord.isBlank()) return
 
         val lookupId = ++wordLookupId
+        wordExplanationContext = context
         _state.update {
             it.copy(
                 wordExplanationRecordId = recordId,
                 selectedWord = selectedWord,
                 wordExplanation = null,
                 isExplainingWord = true,
-                wordExplanationError = null
+                wordExplanationError = null,
+                isLoadingMorphologicalVariations = false,
+                hasRequestedMorphologicalVariations = false,
+                morphologicalVariationsError = null
             )
         }
         scope.launch {
@@ -89,15 +100,63 @@ class PracticeHistoryViewModel(
         }
     }
 
+    fun onRequestMorphologicalVariations() {
+        val current = _state.value
+        val explanation = current.wordExplanation ?: return
+        if (current.isLoadingMorphologicalVariations || explanation.morphologicalVariations.isNotEmpty()) return
+
+        val lookupId = wordLookupId
+        val context = wordExplanationContext
+        _state.update {
+            it.copy(
+                isLoadingMorphologicalVariations = true,
+                morphologicalVariationsError = null
+            )
+        }
+        scope.launch {
+            val result = runCatching {
+                explainWordMorphologicalVariations(
+                    word = explanation.word,
+                    baseForm = explanation.origin,
+                    context = context
+                )
+            }
+            if (lookupId != wordLookupId) return@launch
+            _state.update { state ->
+                if (state.wordExplanation != explanation) return@update state
+                result.fold(
+                    onSuccess = { variations ->
+                        state.copy(
+                            wordExplanation = explanation.copy(morphologicalVariations = variations),
+                            isLoadingMorphologicalVariations = false,
+                            hasRequestedMorphologicalVariations = true,
+                            morphologicalVariationsError = null
+                        )
+                    },
+                    onFailure = { error ->
+                        state.copy(
+                            isLoadingMorphologicalVariations = false,
+                            morphologicalVariationsError = error.message ?: "Failed to load morphological examples."
+                        )
+                    }
+                )
+            }
+        }
+    }
+
     fun onDismissWordExplanation() {
         wordLookupId++
+        wordExplanationContext = ""
         _state.update {
             it.copy(
                 wordExplanationRecordId = null,
                 selectedWord = null,
                 wordExplanation = null,
                 isExplainingWord = false,
-                wordExplanationError = null
+                wordExplanationError = null,
+                isLoadingMorphologicalVariations = false,
+                hasRequestedMorphologicalVariations = false,
+                morphologicalVariationsError = null
             )
         }
     }

@@ -63,6 +63,7 @@ val sharedModule = module {
     factory { TranslateTextUseCase(get(), get()) }
     factory { TranslateWordUseCase(get(), get()) }
     factory { ExplainWordUseCase(get(), get()) }
+    factory { ExplainWordMorphologicalVariationsUseCase(get(), get()) }
     factory { TranslateImageUseCase(get(), get()) }
     factory { TranslateVoiceUseCase(get(), get()) }
     factory { TranscribeAudioUseCase(get(), get()) }
@@ -99,11 +100,12 @@ val sharedModule = module {
             get<RecordReviewUseCase>(),
             get<TranscribeAudioUseCase>(),
             get<ExplainWordUseCase>(),
+            get<ExplainWordMorphologicalVariationsUseCase>(),
             get<DeckRepository>(),
             get<PracticeHistoryRepository>()
         )
     }
-    factory { PracticeHistoryViewModel(get(), get(), get()) }
+    factory { PracticeHistoryViewModel(get(), get(), get(), get()) }
     factory { SettingsViewModel(get(), get()) }
 
     // Camera OCR

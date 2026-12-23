@@ -14,5 +14,8 @@ data class PracticeHistoryState(
     val wordExplanation: WordExplanation? = null,
     val isExplainingWord: Boolean = false,
     val wordExplanationError: String? = null,
+    val isLoadingMorphologicalVariations: Boolean = false,
+    val hasRequestedMorphologicalVariations: Boolean = false,
+    val morphologicalVariationsError: String? = null,
     val error: String? = null
 )

@@ -33,6 +33,12 @@ interface AIClient {
         wordLang: String,
         targetLang: String
     ): WordExplanation
+    suspend fun generateMorphologicalVariations(
+        word: String,
+        baseForm: String,
+        fullContext: String,
+        wordLang: String
+    ): List<String>
     suspend fun translateImage(imageBytes: ByteArray, toLang: String): String
     suspend fun transcribeAudio(audioBytes: ByteArray, language: String = ""): String
 }

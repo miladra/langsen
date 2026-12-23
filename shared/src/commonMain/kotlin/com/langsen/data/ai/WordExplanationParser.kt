@@ -3,6 +3,8 @@ package com.langsen.data.ai
 import com.langsen.domain.model.WordExplanation
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 
 internal fun parseWordExplanation(raw: String, json: Json = Json { ignoreUnknownKeys = true }): WordExplanation {
     val cleaned = sanitizeJson(raw)
@@ -16,9 +18,48 @@ internal fun parseWordExplanation(raw: String, json: Json = Json { ignoreUnknown
             partOfSpeech = extractStringField(cleaned, "partOfSpeech") ?: "",
             grammarExplanation = extractStringField(cleaned, "grammarExplanation") ?: "",
             origin = extractStringField(cleaned, "origin") ?: "",
-            etymology = extractStringField(cleaned, "etymology") ?: "Inflectional forms unavailable."
+            morphologicalVariations = extractMorphologicalVariations(cleaned, json)
         )
     }
+}
+
+internal fun parseMorphologicalVariations(
+    raw: String,
+    json: Json = Json { ignoreUnknownKeys = true }
+): List<String> {
+    val cleaned = sanitizeJsonArray(raw)
+    return json.decodeFromString<List<String>>(cleaned)
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+}
+
+private fun extractMorphologicalVariations(raw: String, json: Json): List<String> {
+    val root = try {
+        json.parseToJsonElement(raw) as? JsonObject ?: return emptyList()
+    } catch (_: SerializationException) {
+        return emptyList()
+    }
+
+    val variations = root["morphologicalVariations"] ?: return emptyList()
+    return try {
+        json.decodeFromJsonElement<List<String>>(variations)
+    } catch (_: SerializationException) {
+        emptyList()
+    }
+}
+
+private fun sanitizeJsonArray(raw: String): String {
+    val trimmed = raw.trim()
+        .removePrefix("```json")
+        .removePrefix("```")
+        .trimEnd()
+        .removeSuffix("```")
+        .trim()
+
+    val start = trimmed.indexOf('[')
+    val end = trimmed.lastIndexOf(']')
+    if (start == -1 || end <= start) return trimmed
+    return trimmed.substring(start, end + 1).replace(",]", "]")
 }
 
 private fun sanitizeJson(raw: String): String {

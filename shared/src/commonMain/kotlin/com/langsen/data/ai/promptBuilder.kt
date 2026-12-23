@@ -103,9 +103,18 @@ internal fun buildWordExplanationPrompt(
           "meaning": "short meaning in $target",
           "partOfSpeech": "part of speech",
           "grammarExplanation": "brief grammar and usage explanation in $target",
-          "origin": "The base form of the word",
-          "etymology": "The word's inflectional forms in other grammatical cases such as nominative, accusative, genitive, etc., in $target"
+          "origin": "The base form of the word"
         }
         Keep the explanation accurate, concise, and contextual. Use plain JSON only, no markdown.
     """.trimIndent()
 }
+
+internal fun buildMorphologicalVariationsPrompt(word: String): String = """
+    Create at least five distinct, natural, complete sentences using "$word". Vary the
+    context and use appropriate inflected or derived forms where natural. Do not label or
+    explain the forms.
+
+    Return one JSON array containing at least five strings, for example:
+    ["First sentence.", "Second sentence.", "Third sentence.", "Fourth sentence.", "Fifth sentence."]
+    Output JSON only: no introduction, markdown, or code fences.
+""".trimIndent()

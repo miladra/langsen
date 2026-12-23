@@ -9,5 +9,5 @@ data class WordExplanation(
     val partOfSpeech: String,
     val grammarExplanation: String,
     val origin: String,
-    val etymology: String
+    val morphologicalVariations: List<String> = emptyList()
 )

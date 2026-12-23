@@ -112,6 +112,16 @@ class GeminiClient(
        return parseWordExplanation(geminiCompletion(listOf(GeminiPart(text = prompt))), json)
    }
 
+   override suspend fun generateMorphologicalVariations(
+       word: String,
+       baseForm: String,
+       fullContext: String,
+       wordLang: String
+   ): List<String> {
+       val prompt = buildMorphologicalVariationsPrompt(word)
+       return parseMorphologicalVariations(geminiCompletion(listOf(GeminiPart(text = prompt))), json)
+   }
+
    private fun parseQuestionResult(raw: String): QuestionResult {
         @Serializable
         data class QR(val question: String, val suggestedAnswer: String)

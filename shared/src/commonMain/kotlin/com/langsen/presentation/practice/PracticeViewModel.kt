@@ -10,6 +10,7 @@ import com.langsen.domain.model.SrsRating
 import com.langsen.domain.model.WordExplanation
 import com.langsen.domain.repository.DeckRepository
 import com.langsen.domain.repository.PracticeHistoryRepository
+import com.langsen.domain.usecase.ExplainWordMorphologicalVariationsUseCase
 import com.langsen.domain.usecase.ExplainWordUseCase
 import com.langsen.domain.usecase.GetNextCardUseCase
 import com.langsen.domain.usecase.RecordReviewUseCase
@@ -30,6 +31,7 @@ class PracticeViewModel(
     private val recordReview: RecordReviewUseCase,
     private val transcribeAudio: TranscribeAudioUseCase,
     private val explainWord: ExplainWordUseCase,
+    private val explainWordMorphologicalVariations: ExplainWordMorphologicalVariationsUseCase,
     private val deckRepository: DeckRepository,
     private val practiceHistory: PracticeHistoryRepository
 ) {
@@ -38,8 +40,11 @@ class PracticeViewModel(
     val state: StateFlow<PracticeUiState> = _state.asStateFlow()
     private var currentDeck: Deck? = null
     private var currentGrammarPattern: String? = null
+    private var wordLookupId = 0
+    private var wordExplanationContext = ""
 
     fun startSession(deckId: Long) {
+        invalidateWordLookup()
         _state.value = PracticeUiState.LoadingCard
         scope.launch {
             val deck = deckRepository.getDeck(deckId)
@@ -54,6 +59,7 @@ class PracticeViewModel(
     }
 
     fun startSession(deck: Deck) {
+        invalidateWordLookup()
         _state.value = PracticeUiState.LoadingCard
         currentDeck = deck
         currentGrammarPattern = null
@@ -72,6 +78,7 @@ class PracticeViewModel(
     }
 
     fun startGrammarSession(deck: Deck, grammarPattern: String) {
+        invalidateWordLookup()
         val normalizedPattern = grammarPattern.trim()
         if (normalizedPattern.isBlank()) {
             _state.value = PracticeUiState.Error("Please enter a grammar pattern to practice.") { startGrammarSession(deck, grammarPattern) }
@@ -117,6 +124,7 @@ class PracticeViewModel(
     }
 
     private fun loadNextCardInternal(deck: Deck) {
+        invalidateWordLookup()
         _state.value = PracticeUiState.LoadingCard
         scope.launch {
             val cardResult = runCatching { getNextCard(deck.id) }
@@ -228,12 +236,22 @@ class PracticeViewModel(
 
     fun onWordClicked(word: String, context: String) {
         val s = _state.value as? PracticeUiState.QuestionReady ?: return
-        if (word.isBlank()) return
-        _state.value = s.copy(isExplainingWord = true, wordExplanation = null, wordExplanationError = null)
+        val selectedWord = word.trim()
+        if (selectedWord.isBlank()) return
+        val lookupId = ++wordLookupId
+        wordExplanationContext = context
+        _state.value = s.copy(
+            isExplainingWord = true,
+            wordExplanation = null,
+            wordExplanationError = null,
+            isLoadingMorphologicalVariations = false,
+            hasRequestedMorphologicalVariations = false,
+            morphologicalVariationsError = null
+        )
         scope.launch {
-            val result = runCatching { explainWord(word.trim(), context) }
+            val result = runCatching { explainWord(selectedWord, context) }
             val current = _state.value as? PracticeUiState.QuestionReady
-            if (current == null) return@launch
+            if (lookupId != wordLookupId || current?.practiceRecordId != s.practiceRecordId) return@launch
             _state.value = result.fold(
                 onSuccess = { explanation ->
                     current.copy(
@@ -253,9 +271,62 @@ class PracticeViewModel(
         }
     }
 
+    fun onRequestMorphologicalVariations() {
+        val s = _state.value as? PracticeUiState.QuestionReady ?: return
+        val explanation = s.wordExplanation ?: return
+        if (s.isLoadingMorphologicalVariations || explanation.morphologicalVariations.isNotEmpty()) return
+
+        val lookupId = wordLookupId
+        val recordId = s.practiceRecordId
+        val context = wordExplanationContext
+        _state.value = s.copy(
+            isLoadingMorphologicalVariations = true,
+            morphologicalVariationsError = null
+        )
+        scope.launch {
+            val result = runCatching {
+                explainWordMorphologicalVariations(
+                    word = explanation.word,
+                    baseForm = explanation.origin,
+                    context = context
+                )
+            }
+            val current = _state.value as? PracticeUiState.QuestionReady
+            if (lookupId != wordLookupId || current?.practiceRecordId != recordId) return@launch
+            _state.value = result.fold(
+                onSuccess = { variations ->
+                    current.copy(
+                        wordExplanation = explanation.copy(morphologicalVariations = variations),
+                        isLoadingMorphologicalVariations = false,
+                        hasRequestedMorphologicalVariations = true,
+                        morphologicalVariationsError = null
+                    )
+                },
+                onFailure = { error ->
+                    current.copy(
+                        isLoadingMorphologicalVariations = false,
+                        morphologicalVariationsError = error.message ?: "Failed to load morphological examples."
+                    )
+                }
+            )
+        }
+    }
+
     fun onDismissWordExplanation() {
         val s = _state.value as? PracticeUiState.QuestionReady ?: return
-        _state.value = s.copy(wordExplanation = null, wordExplanationError = null)
+        invalidateWordLookup()
+        _state.value = s.copy(
+            wordExplanation = null,
+            wordExplanationError = null,
+            isLoadingMorphologicalVariations = false,
+            hasRequestedMorphologicalVariations = false,
+            morphologicalVariationsError = null
+        )
+    }
+
+    private fun invalidateWordLookup() {
+        wordLookupId++
+        wordExplanationContext = ""
     }
 
     fun onSubmitResponse() {
