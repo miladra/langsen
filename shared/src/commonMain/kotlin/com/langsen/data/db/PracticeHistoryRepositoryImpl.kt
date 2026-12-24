@@ -32,6 +32,10 @@ class PracticeHistoryRepositoryImpl(private val db: LangsenDb) : PracticeHistory
                 }
             }
 
+    override suspend fun deleteRecord(recordId: Long) {
+        db.practiceRecordQueries.deleteById(recordId)
+    }
+
     override suspend fun createRecord(
         deckId: Long,
         question: String,

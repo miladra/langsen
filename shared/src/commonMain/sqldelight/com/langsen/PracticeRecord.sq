@@ -19,6 +19,10 @@ FROM PracticeRecordEntity
 WHERE deckId = ?
 ORDER BY createdAt DESC, id DESC;
 
+deleteById:
+DELETE FROM PracticeRecordEntity
+WHERE id = ?;
+
 insert:
 INSERT INTO PracticeRecordEntity (deckId, question, suggestedAnswer, createdAt)
 VALUES (?, ?, ?, ?);

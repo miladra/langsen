@@ -161,6 +161,23 @@ class PracticeHistoryViewModel(
         }
     }
 
+    fun onDeleteRecord(recordId: Long) {
+        if (_state.value.playingRecordId == recordId) stopPlayback()
+        if (_state.value.wordExplanationRecordId == recordId) onDismissWordExplanation()
+        _state.update { it.copy(error = null) }
+        scope.launch {
+            try {
+                practiceHistory.deleteRecord(recordId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(error = error.message ?: "Could not delete the practice record.")
+                }
+            }
+        }
+    }
+
     fun toggleRecording(recordId: Long, kind: PracticeAudioKind) {
         if (_state.value.playingRecordId == recordId && _state.value.playingAudioKind == kind) {
             stopPlayback()
