@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.langsen.domain.model.SrsRating
 import com.langsen.domain.model.PracticeAudioKind
 import com.langsen.domain.model.WordExplanation
+import com.langsen.domain.model.CefrLevel
 import com.langsen.data.ai.TextToSpeechService
 import com.langsen.platform.copyToClipboard
 import com.langsen.presentation.practice.FeedbackState
@@ -115,6 +116,13 @@ fun PracticeScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                            if (s.cefrLevel.isNotBlank()) {
+                                Text(
+                                    text = "${s.targetLanguage} • CEFR ${CefrLevel.normalize(s.cefrLevel)}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         WordClickableTextCard(
                             label = "Question",
                             text = s.questionResult.question,

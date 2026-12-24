@@ -14,6 +14,7 @@ sealed class PracticeUiState {
         val questionResult: QuestionResult,
         val practiceRecordId: Long,
         val targetLanguage: String = "",
+        val cefrLevel: String = "",
         val suggestedAnswerVisible: Boolean = false,
         val userInput: String = "",
         val feedbackState: FeedbackState = FeedbackState.Idle,

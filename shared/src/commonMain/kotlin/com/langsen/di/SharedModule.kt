@@ -74,6 +74,7 @@ val sharedModule = module {
     // Use cases
     factory { GetDecksUseCase(get()) }
     factory { CreateDeckUseCase(get()) }
+    factory { UpdateDeckUseCase(get()) }
     factory { DeleteDeckUseCase(get()) }
     factory { GetCardsUseCase(get()) }
     factory { CreateCardUseCase(get()) }
@@ -88,7 +89,7 @@ val sharedModule = module {
     factory { ImportDecksUseCase(get(), get()) }
 
     // ViewModels
-    single { DeckListViewModel(get(), get(), get(), get(), get(), get<FilePicker>()) }
+    single { DeckListViewModel(get(), get(), get(), get(), get(), get(), get<FilePicker>()) }
     factory { DeckDetailViewModel(get(), get(), get(), get(), get<DeckRepository>()) }
     factory { CardEditorViewModel(get(), get()) }
     factory {

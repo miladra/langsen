@@ -9,6 +9,10 @@ data class DeckListState(
     val newDeckName: String = "",
     val newDeckLanguage: String = "",
     val newDeckLevel: String = "A1",
+    val deckToEdit: Deck? = null,
+    val editDeckName: String = "",
+    val editDeckLanguage: String = "",
+    val editDeckLevel: String = "A1",
     val isImportExportBusy: Boolean = false,
     val importExportError: String? = null,
     val importExportSuccess: String? = null

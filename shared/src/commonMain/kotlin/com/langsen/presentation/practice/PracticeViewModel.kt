@@ -109,7 +109,8 @@ class PracticeViewModel(
                         grammarPattern = normalizedPattern,
                         questionResult = result,
                         practiceRecordId = recordId,
-                        targetLanguage = deck.targetLanguage
+                        targetLanguage = deck.targetLanguage,
+                        cefrLevel = deck.cefrLevel
                     )
                 },
                 onFailure = { e -> PracticeUiState.Error(e.message ?: "Failed to save practice question") { startGrammarSession(deck, normalizedPattern) } }
@@ -153,7 +154,8 @@ class PracticeViewModel(
                         grammarPattern = card.grammarPattern.takeIf { it.isNotBlank() },
                         questionResult = result,
                         practiceRecordId = recordId,
-                        targetLanguage = deck.targetLanguage
+                        targetLanguage = deck.targetLanguage,
+                        cefrLevel = deck.cefrLevel
                     )
                 },
                 onFailure = { e -> PracticeUiState.Error(e.message ?: "Failed to save practice question") { loadNextCard() } }

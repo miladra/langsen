@@ -31,6 +31,10 @@ class DeckRepositoryImpl(private val db: LangsenDb) : DeckRepository {
         return Deck(id = id, name = name, targetLanguage = targetLanguage, cefrLevel = cefrLevel, createdAt = now)
     }
 
+    override suspend fun updateDeck(deck: Deck) {
+        db.deckQueries.updateById(deck.name, deck.targetLanguage, deck.cefrLevel, deck.id)
+    }
+
     override suspend fun deleteDeck(deckId: Long) {
         db.deckQueries.deleteById(deckId)
     }

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -22,10 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.langsen.domain.model.Deck
+import com.langsen.domain.model.CefrLevel
 import com.langsen.presentation.decklist.DeckListViewModel
 import org.koin.compose.koinInject
-
-val CEFR_LEVELS = listOf("A1", "A2", "B1", "B2", "C1", "C2")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,6 +130,7 @@ fun DeckListScreen(
                     DeckListItem(
                         deck = deck,
                         onClick = { onDeckClick(deck) },
+                        onEdit = { viewModel.onShowEditDialog(deck) },
                         onDelete = { deckToDelete = deck }
                     )
                 }
@@ -162,6 +163,19 @@ fun DeckListScreen(
             onLevelChange = viewModel::onNewDeckLevelChanged,
             onConfirm = { viewModel.onCreateDeck() },
             onDismiss = { viewModel.onDismissCreateDialog() }
+        )
+    }
+
+    state.deckToEdit?.let {
+        EditDeckDialog(
+            name = state.editDeckName,
+            language = state.editDeckLanguage,
+            level = state.editDeckLevel,
+            onNameChange = viewModel::onEditDeckNameChanged,
+            onLanguageChange = viewModel::onEditDeckLanguageChanged,
+            onLevelChange = viewModel::onEditDeckLevelChanged,
+            onConfirm = { viewModel.onUpdateDeck() },
+            onDismiss = { viewModel.onDismissEditDialog() }
         )
     }
 }
@@ -199,7 +213,7 @@ private fun HeaderSummaryCard(title: String, subtitle: String, accent: androidx.
 }
 
 @Composable
-private fun DeckListItem(deck: Deck, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun DeckListItem(deck: Deck, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -251,21 +265,61 @@ private fun DeckListItem(deck: Deck, onClick: () -> Unit, onDelete: () -> Unit) 
                 )
             }
 
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-            ) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.error
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                ) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = "Edit deck"
+                    )
+                }
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Delete",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditDeckDialog(
+    name: String, language: String, level: String,
+    onNameChange: (String) -> Unit, onLanguageChange: (String) -> Unit,
+    onLevelChange: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit
+) {
+    var levelExpanded by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Deck") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = name, onValueChange = onNameChange, label = { Text("Deck name") }, singleLine = true)
+                OutlinedTextField(value = language, onValueChange = onLanguageChange, label = { Text("Target language") }, singleLine = true)
+                CefrLevelDropdown(
+                    level = level,
+                    expanded = levelExpanded,
+                    onExpandedChange = { levelExpanded = it },
+                    onLevelChange = {
+                        onLevelChange(it)
+                        levelExpanded = false
+                    }
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
 @Composable
 private fun CreateDeckDialog(
     name: String, language: String, level: String,
@@ -280,22 +334,52 @@ private fun CreateDeckDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = onNameChange, label = { Text("Deck name") }, singleLine = true)
                 OutlinedTextField(value = language, onValueChange = onLanguageChange, label = { Text("Target language") }, singleLine = true)
-                ExposedDropdownMenuBox(expanded = levelExpanded, onExpandedChange = { levelExpanded = it }) {
-                    OutlinedTextField(
-                        value = level, onValueChange = {}, readOnly = true,
-                        label = { Text("CEFR Level") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = levelExpanded) },
-                        modifier = Modifier.menuAnchor()
-                    )
-                    ExposedDropdownMenu(expanded = levelExpanded, onDismissRequest = { levelExpanded = false }) {
-                        CEFR_LEVELS.forEach { l ->
-                            DropdownMenuItem(text = { Text(l) }, onClick = { onLevelChange(l); levelExpanded = false })
-                        }
+                CefrLevelDropdown(
+                    level = level,
+                    expanded = levelExpanded,
+                    onExpandedChange = { levelExpanded = it },
+                    onLevelChange = {
+                        onLevelChange(it)
+                        levelExpanded = false
                     }
-                }
+                )
             }
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text("Create") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CefrLevelDropdown(
+    level: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onLevelChange: (String) -> Unit
+) {
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = onExpandedChange
+    ) {
+        OutlinedTextField(
+            value = level,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("CEFR Level") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor()
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) }
+        ) {
+            CefrLevel.levels.forEach { cefrLevel ->
+                DropdownMenuItem(
+                    text = { Text(cefrLevel) },
+                    onClick = { onLevelChange(cefrLevel) }
+                )
+            }
+        }
+    }
 }

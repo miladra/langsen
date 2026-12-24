@@ -19,5 +19,10 @@ DELETE FROM DeckEntity WHERE id = ?;
 selectById:
 SELECT * FROM DeckEntity WHERE id = ?;
 
+updateById:
+UPDATE DeckEntity
+SET name = ?, targetLanguage = ?, cefrLevel = ?
+WHERE id = ?;
+
 lastInsertId:
 SELECT last_insert_rowid();
