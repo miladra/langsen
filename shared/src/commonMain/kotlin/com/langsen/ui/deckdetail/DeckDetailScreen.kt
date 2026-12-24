@@ -3,6 +3,7 @@ package com.langsen.ui.deckdetail
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.langsen.domain.model.Card
+import com.langsen.domain.model.CefrLevel
 import com.langsen.domain.model.Deck
 import com.langsen.presentation.deckdetail.DailyWordState
 import com.langsen.presentation.deckdetail.DeckDetailViewModel
@@ -37,7 +39,7 @@ fun DeckDetailScreen(
     val deck = state.deck
     var searchQuery by remember { mutableStateOf("") }
     val displayedCards = remember(state.cards, searchQuery) {
-        if (searchQuery.isBlank()) emptyList()
+        if (searchQuery.isBlank()) state.cards
         else state.cards.filter {
             it.front.contains(searchQuery, ignoreCase = true) ||
             it.back.contains(searchQuery, ignoreCase = true)
@@ -56,7 +58,8 @@ fun DeckDetailScreen(
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                modifier = Modifier.height(56.dp)
             )
         },
         floatingActionButton = {
@@ -68,6 +71,42 @@ fun DeckDetailScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            deck?.let { currentDeck ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                "${state.cards.size} ${if (state.cards.size == 1) "card" else "cards"}",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                "${currentDeck.targetLanguage} • ${CefrLevel.normalize(currentDeck.cefrLevel)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        Button(
+                            onClick = { onStartPractice(currentDeck) },
+                            enabled = state.cards.isNotEmpty()
+                        ) {
+                            Text("Practice")
+                        }
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -94,15 +133,6 @@ fun DeckDetailScreen(
                     state.cards.isEmpty() -> {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("No cards yet. Tap + to add one.", style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                    searchQuery.isBlank() -> {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                "Type to search among ${state.cards.size} card${if (state.cards.size == 1) "" else "s"}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                     displayedCards.isEmpty() -> {
@@ -150,14 +180,6 @@ fun DeckDetailScreen(
             deck?.let { currentDeck ->
                 Surface(shadowElevation = 8.dp) {
                     Column {
-                        Button(
-                            onClick = { onStartPractice(currentDeck) },
-                            enabled = state.cards.isNotEmpty(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) { Text("Practice") }
-
                         OutlinedButton(
                             onClick = { onOpenPracticeHistory(currentDeck) },
                             modifier = Modifier

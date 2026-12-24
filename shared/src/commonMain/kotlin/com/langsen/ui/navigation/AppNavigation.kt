@@ -55,49 +55,59 @@ fun AppNavigation() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val selectedTab = if (currentRoute == Screen.DeckList.route) 1 else 0
+    val showBottomBar = currentRoute == Screen.Translate.route ||
+        currentRoute == Screen.DeckList.route
 
     Scaffold(
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-                modifier = Modifier
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
-            ) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = {
-                        navController.navigate(Screen.Translate.route) {
-                            popUpTo(Screen.Translate.route) { inclusive = true }
-                        }
-                    },
-                    icon = {
-                        Icon(
-                            if (selectedTab == 0) Icons.Default.Home else Icons.Outlined.Home,
-                            contentDescription = "Translate"
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 2.dp,
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                ) {
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = {
+                            navController.navigate(Screen.Translate.route) {
+                                popUpTo(Screen.Translate.route) { inclusive = true }
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                if (selectedTab == 0) Icons.Default.Home else Icons.Outlined.Home,
+                                contentDescription = null
+                            )
+                        },
+                        label = { Text("Translate") },
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
                         )
-                    },
-                    label = { Text("Translate") },
-                    alwaysShowLabel = false
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = {
-                        navController.navigate(Screen.DeckList.route) {
-                            popUpTo(Screen.Translate.route)
-                        }
-                    },
-                    icon = {
-                        Icon(
-                            if (selectedTab == 1) Icons.Default.List else Icons.Outlined.List,
-                            contentDescription = "Decks"
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = {
+                            navController.navigate(Screen.DeckList.route) {
+                                popUpTo(Screen.Translate.route)
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                if (selectedTab == 1) Icons.Default.List else Icons.Outlined.List,
+                                contentDescription = null
+                            )
+                        },
+                        label = { Text("Decks") },
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
                         )
-                    },
-                    label = { Text("Decks") },
-                    alwaysShowLabel = false
-                )
+                    )
+                }
             }
         }
     ) { innerPadding ->

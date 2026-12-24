@@ -43,7 +43,8 @@ fun CardEditorScreen(
                 title = { Text(if (cardId == null) "Add Card" else "Edit Card") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                }
+                },
+                modifier = Modifier.height(56.dp)
             )
         }
     ) { padding ->

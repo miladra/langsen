@@ -65,7 +65,13 @@ fun TranslateScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Translate") },
+                title = {
+                    Text(
+                        "Translate",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                    )
+                },
                 actions = {
                     IconButton(onClick = onSettingsClick) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
@@ -75,7 +81,9 @@ fun TranslateScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.background
                 ),
-                modifier = Modifier.padding(horizontal = 8.dp)
+                modifier = Modifier
+                    .height(56.dp)
+                    .padding(horizontal = 8.dp)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -115,6 +123,8 @@ fun TranslateScreen(
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Icon(Icons.Default.History, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("History")
                                 }
                             }
                         }
@@ -122,6 +132,7 @@ fun TranslateScreen(
                             value = state.inputText,
                             onValueChange = viewModel::onInputChanged,
                             label = { Text("Text to translate") },
+                            placeholder = { Text("Enter a word, phrase, or sentence") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 120.dp),

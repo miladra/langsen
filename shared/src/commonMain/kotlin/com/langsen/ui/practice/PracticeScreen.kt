@@ -65,7 +65,8 @@ fun PracticeScreen(
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                modifier = Modifier.height(56.dp)
             )
         }
     ) { padding ->

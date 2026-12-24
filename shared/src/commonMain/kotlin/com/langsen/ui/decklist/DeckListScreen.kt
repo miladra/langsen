@@ -46,10 +46,10 @@ fun DeckListScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
-                        text = "Langsen",
+                        text = "My decks",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -79,7 +79,9 @@ fun DeckListScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.background
                 ),
-                modifier = Modifier.padding(horizontal = 8.dp)
+                modifier = Modifier
+                    .height(56.dp)
+                    .padding(horizontal = 8.dp)
             )
         },
         floatingActionButton = {
@@ -121,8 +123,8 @@ fun DeckListScreen(
             ) {
                 item {
                     HeaderSummaryCard(
-                        title = "Study flow",
-                        subtitle = "${state.decks.size} decks ready",
+                        title = "${state.decks.size} ${if (state.decks.size == 1) "deck" else "decks"}",
+                        subtitle = "Choose a deck to review",
                         accent = MaterialTheme.colorScheme.primary
                     )
                 }

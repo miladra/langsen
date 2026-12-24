@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,6 +32,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
@@ -38,6 +44,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.langsen.data.ai.TextToSpeechService
 import com.langsen.domain.model.PracticeAudioKind
+import com.langsen.domain.model.PracticeRecord
 import com.langsen.domain.model.WordExplanation
 import com.langsen.presentation.practicehistory.PracticeHistoryViewModel
 import kotlinx.datetime.Instant
@@ -53,6 +60,7 @@ fun PracticeHistoryScreen(
     speech: TextToSpeechService = koinInject()
 ) {
     val state by viewModel.state.collectAsState()
+    var recordToDelete by remember { mutableStateOf<PracticeRecord?>(null) }
 
     LaunchedEffect(deckId) {
         viewModel.load(deckId)
@@ -75,7 +83,8 @@ fun PracticeHistoryScreen(
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                modifier = Modifier.height(56.dp)
             )
         }
     ) { padding ->
@@ -102,7 +111,19 @@ fun PracticeHistoryScreen(
                                 Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Question", style = MaterialTheme.typography.labelMedium)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Question", style = MaterialTheme.typography.labelMedium)
+                                    IconButton(onClick = { recordToDelete = record }) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Delete practice record"
+                                        )
+                                    }
+                                }
                                 WordClickableText(
                                     text = record.question,
                                     style = MaterialTheme.typography.bodyLarge,
@@ -176,10 +197,30 @@ fun PracticeHistoryScreen(
                                         }
                                     }
                                 }
+
                             }
                         }
                     }
                 }
+            }
+
+            recordToDelete?.let { record ->
+                AlertDialog(
+                    onDismissRequest = { recordToDelete = null },
+                    title = { Text("Delete practice record?") },
+                    text = { Text("This practice record and its saved audio will be permanently deleted.") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                viewModel.onDeleteRecord(record.id)
+                                recordToDelete = null
+                            }
+                        ) { Text("Delete") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { recordToDelete = null }) { Text("Cancel") }
+                    }
+                )
             }
         }
     }

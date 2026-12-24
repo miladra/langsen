@@ -44,7 +44,8 @@ fun SettingsScreen(
                 title = { Text("Settings") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                }
+                },
+                modifier = Modifier.height(56.dp)
             )
         }
     ) { padding ->
