@@ -21,8 +21,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.ClickableText
+import com.langsen.data.ai.TextToSpeechService
 import com.langsen.domain.model.Deck
 import com.langsen.presentation.translation.TranslationViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -32,11 +34,13 @@ fun TranslateScreen(
     onSettingsClick: () -> Unit,
     onCameraClick: () -> Unit = {},
     onGalleryImageReady: (ByteArray) -> Unit = {},
-    viewModel: TranslationViewModel = koinInject()
+    viewModel: TranslationViewModel = koinInject(),
+    speech: TextToSpeechService = koinInject()
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var isSpeakingTranslation by remember { mutableStateOf(false) }
     val inputTextWithPreview = when {
         state.voiceTranscriptionPreview.isBlank() -> state.inputText
         state.inputText.isBlank() -> state.voiceTranscriptionPreview
@@ -226,7 +230,48 @@ fun TranslateScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Translation", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Translation",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            isSpeakingTranslation = true
+                                            try {
+                                                speech.speak(state.translatedText, state.translationLanguage)
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                snackbarHostState.showSnackbar(
+                                                    error.message ?: "Could not play translated text."
+                                                )
+                                            } finally {
+                                                isSpeakingTranslation = false
+                                            }
+                                        }
+                                    },
+                                    enabled = !isSpeakingTranslation,
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
+                                    if (isSpeakingTranslation) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Preparing audio…")
+                                    } else {
+                                        Text("Listen")
+                                    }
+                                }
+                            }
                             TranslatedTextView(
                                 text = state.translatedText,
                                 onWordTapped = viewModel::onWordTapped

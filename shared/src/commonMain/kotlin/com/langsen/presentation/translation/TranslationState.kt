@@ -24,5 +24,6 @@ data class TranslationState(
     val speakAnswerError: String? = null,
     val speechToTextEngine: SpeechToTextEngine = SpeechToTextEngine.WHISPER,
     val speechLanguage: String = "English",
+    val translationLanguage: String = "Persian",
     val voiceTranscriptionPreview: String = ""
 )

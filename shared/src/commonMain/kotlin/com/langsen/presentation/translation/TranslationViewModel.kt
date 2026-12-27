@@ -40,7 +40,8 @@ class TranslationViewModel(
             _state.update {
                 it.copy(
                     speechToTextEngine = settings?.speechToTextEngine ?: SpeechToTextEngine.WHISPER,
-                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English"
+                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English",
+                    translationLanguage = settings?.secondLanguage?.ifBlank { "Persian" } ?: "Persian"
                 )
             }
         }
@@ -62,7 +63,8 @@ class TranslationViewModel(
             _state.update {
                 it.copy(
                     speechToTextEngine = settings?.speechToTextEngine ?: SpeechToTextEngine.WHISPER,
-                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English"
+                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English",
+                    translationLanguage = settings?.secondLanguage?.ifBlank { "Persian" } ?: "Persian"
                 )
             }
         }
