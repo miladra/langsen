@@ -2,6 +2,7 @@ package com.langsen.presentation.practice
 
 import com.langsen.domain.model.Card
 import com.langsen.domain.model.QuestionResult
+import com.langsen.domain.model.SpeechToTextEngine
 import com.langsen.domain.model.WordExplanation
 
 sealed class PracticeUiState {
@@ -14,6 +15,7 @@ sealed class PracticeUiState {
         val questionResult: QuestionResult,
         val practiceRecordId: Long,
         val targetLanguage: String = "",
+        val speechToTextEngine: SpeechToTextEngine = SpeechToTextEngine.WHISPER,
         val cefrLevel: String = "",
         val suggestedAnswerVisible: Boolean = false,
         val userInput: String = "",

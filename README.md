@@ -12,6 +12,8 @@ Users create decks of flashcards, then practice them through AI-generated conver
 - Android Studio (for Android) or Xcode 15+ (for iOS)
 - Android SDK with API 29+ installed
 - Gradle 8.9 (via wrapper — no local install needed)
+- Rust stable and `cargo-ndk` (required to package TinyASR for Android; install with `cargo install cargo-ndk`)
+- Android NDK installed through SDK Manager (or set `ANDROID_NDK_HOME`)
 
 ---
 
@@ -138,3 +140,18 @@ Configure your provider, API key, and model name in the **Settings** screen insi
 | OpenAI | `gpt-4o` |
 | Gemini | `gemini-1.5-flash` |
 | Groq | `llama3-70b-8192` |
+
+## Speech recognition
+
+Speech-to-text can be switched between Whisper (through the selected AI provider) and TinyASR in Settings. TinyASR runs
+on-device on Android, streams microphone audio, and downloads the required language model (about 30–40 MB) on first use.
+Translation uses the configured first language; practice uses the deck's target language. TinyASR is not yet available
+on iOS, which continues to use Whisper.
+
+## License
+
+Langsen is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Android builds bundle TinyASR and its language
+models under the same license, pinned to [upstream commit `39021c5372df3d311c9968583c60331e03ab097b`](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b).
+
+When redistributing a build, provide its corresponding source, including the Langsen/TinyASR integration and build
+files, and preserve the applicable license notices.

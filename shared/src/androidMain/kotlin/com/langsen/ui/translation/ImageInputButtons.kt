@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.langsen.platform.AudioRecorder
+import com.langsen.domain.model.SpeechToTextEngine
+import com.langsen.platform.TinyAsrStreamingRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -29,6 +31,11 @@ actual fun ImageInputButtons(
     onCameraClick: () -> Unit,
     onGalleryImagePicked: (ByteArray) -> Unit,
     onVoiceRecordingReady: (ByteArray) -> Unit,
+    speechToTextEngine: SpeechToTextEngine,
+    speechLanguage: String,
+    onTinyAsrProgress: (String) -> Unit,
+    onTinyAsrFinished: (String) -> Unit,
+    onTinyAsrError: (String) -> Unit,
     onPermissionDenied: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -60,11 +67,15 @@ actual fun ImageInputButtons(
     }
 
     var isRecording by remember { mutableStateOf(false) }
+    var isTinyAsrStarting by remember { mutableStateOf(false) }
+    var recordingWithTinyAsr by remember { mutableStateOf(false) }
     val recorder = remember { AudioRecorder() }
+    val tinyAsr = remember { TinyAsrStreamingRecognizer() }
 
     DisposableEffect(Unit) {
         onDispose {
             if (recorder.isRecording()) runCatching { recorder.stop() }
+            tinyAsr.close()
         }
     }
 
@@ -97,12 +108,38 @@ actual fun ImageInputButtons(
 
         OutlinedButton(
             onClick = {
-                if (!isRecording) {
+                if (!isRecording && !isTinyAsrStarting) {
                     val micGranted = ContextCompat.checkSelfPermission(
                         context, Manifest.permission.RECORD_AUDIO
                     ) == PackageManager.PERMISSION_GRANTED
                     if (!micGranted) {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        return@OutlinedButton
+                    }
+                    if (speechToTextEngine == SpeechToTextEngine.TINYASR) {
+                        isTinyAsrStarting = true
+                        recordingWithTinyAsr = true
+                        tinyAsr.start(
+                            language = speechLanguage,
+                            onListeningChanged = { listening ->
+                                isTinyAsrStarting = false
+                                isRecording = listening
+                            },
+                            onTextChanged = onTinyAsrProgress,
+                            onFinished = { transcript ->
+                                isTinyAsrStarting = false
+                                recordingWithTinyAsr = false
+                                onTinyAsrProgress("")
+                                onTinyAsrFinished(transcript)
+                            },
+                            onError = { message ->
+                                isTinyAsrStarting = false
+                                isRecording = false
+                                recordingWithTinyAsr = false
+                                onTinyAsrProgress("")
+                                onTinyAsrError(message)
+                            }
+                        )
                         return@OutlinedButton
                     }
                     runCatching { recorder.start() }.onFailure { e ->
@@ -111,17 +148,24 @@ actual fun ImageInputButtons(
                     }
                     isRecording = true
                 } else {
-                    isRecording = false
-                    scope.launch {
-                        val bytes = withContext(Dispatchers.IO) {
-                            runCatching { recorder.stop() }.getOrDefault(ByteArray(0))
+                    if (recordingWithTinyAsr) {
+                        isRecording = false
+                        isTinyAsrStarting = true
+                        tinyAsr.stop()
+                    } else {
+                        isRecording = false
+                        scope.launch {
+                            val bytes = withContext(Dispatchers.IO) {
+                                runCatching { recorder.stop() }.getOrDefault(ByteArray(0))
+                            }
+                            if (bytes.isNotEmpty()) onVoiceRecordingReady(bytes)
+                            else onPermissionDenied("Recording was empty, please try again")
                         }
-                        if (bytes.isNotEmpty()) onVoiceRecordingReady(bytes)
-                        else onPermissionDenied("Recording was empty, please try again")
                     }
                 }
             },
             modifier = Modifier.weight(1f),
+            enabled = !isTinyAsrStarting,
             colors = if (isRecording)
                 ButtonDefaults.outlinedButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer
@@ -129,7 +173,12 @@ actual fun ImageInputButtons(
             else
                 ButtonDefaults.outlinedButtonColors()
         ) {
-            if (isRecording) {
+            if (isTinyAsrStarting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp
+                )
+            } else if (isRecording) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp,

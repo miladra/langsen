@@ -4,6 +4,7 @@ import com.langsen.domain.model.AIProvider
 import com.langsen.domain.model.AISettings
 import com.langsen.domain.model.ProviderCredentials
 import com.langsen.domain.model.SpeechEngine
+import com.langsen.domain.model.SpeechToTextEngine
 import com.langsen.domain.repository.AISettingsRepository
 import com.langsen.platform.KeyValueStore
 import kotlinx.serialization.Serializable
@@ -26,7 +27,8 @@ private data class AISettingsDto(
     val credentials: Map<String, ProviderCredentialsDto> = emptyMap(),
     val firstLanguage: String = "",
     val secondLanguage: String = "",
-    val speechEngine: String = SpeechEngine.DEVICE.name
+    val speechEngine: String = SpeechEngine.DEVICE.name,
+    val speechToTextEngine: String = SpeechToTextEngine.WHISPER.name
 )
 
 class AISettingsRepositoryImpl(private val store: KeyValueStore) : AISettingsRepository {
@@ -45,7 +47,9 @@ class AISettingsRepositoryImpl(private val store: KeyValueStore) : AISettingsRep
                 firstLanguage = dto.firstLanguage,
                 secondLanguage = dto.secondLanguage,
                 speechEngine = runCatching { SpeechEngine.valueOf(dto.speechEngine) }
-                    .getOrDefault(SpeechEngine.DEVICE)
+                    .getOrDefault(SpeechEngine.DEVICE),
+                speechToTextEngine = runCatching { SpeechToTextEngine.valueOf(dto.speechToTextEngine) }
+                    .getOrDefault(SpeechToTextEngine.WHISPER)
             )
         }
         return legacyReadV3()
@@ -57,7 +61,8 @@ class AISettingsRepositoryImpl(private val store: KeyValueStore) : AISettingsRep
         model: String,
         firstLanguage: String,
         secondLanguage: String,
-        speechEngine: SpeechEngine
+        speechEngine: SpeechEngine,
+        speechToTextEngine: SpeechToTextEngine
     ) {
         // Load existing credentials map so other providers' keys are preserved
         val existing = getAISettings()
@@ -71,7 +76,8 @@ class AISettingsRepositoryImpl(private val store: KeyValueStore) : AISettingsRep
             }.toMap(),
             firstLanguage = firstLanguage,
             secondLanguage = secondLanguage,
-            speechEngine = speechEngine.name
+            speechEngine = speechEngine.name,
+            speechToTextEngine = speechToTextEngine.name
         )
         store.putString(KEY_AI_SETTINGS, Json.encodeToString(dto))
         store.remove(KEY_AI_SETTINGS_V3)

@@ -37,6 +37,13 @@ fun TranslateScreen(
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val inputTextWithPreview = when {
+        state.voiceTranscriptionPreview.isBlank() -> state.inputText
+        state.inputText.isBlank() -> state.voiceTranscriptionPreview
+        else -> "${state.inputText.trimEnd()}\n${state.voiceTranscriptionPreview}"
+    }
+
+    LaunchedEffect(Unit) { viewModel.refreshSpeechSettings() }
 
     LaunchedEffect(state.saveSuccessMessage) {
         state.saveSuccessMessage?.let {
@@ -55,9 +62,14 @@ fun TranslateScreen(
             isSpeakingAnswer = state.isSpeakingAnswer,
             speakAnswerTranscript = state.speakAnswerTranscript,
             speakAnswerError = state.speakAnswerError,
+            speechToTextEngine = state.speechToTextEngine,
+            speechLanguage = state.speechLanguage,
             onDismiss = viewModel::onDismissWordSheet,
             onSaveCard = viewModel::onSaveCard,
             onSpeakAnswerReady = viewModel::onSpeakAnswerReady,
+            onTinyAsrAnswerProgress = viewModel::onTinyAsrAnswerProgress,
+            onTinyAsrAnswerReady = viewModel::onTinyAsrAnswerTranscribed,
+            onTinyAsrError = viewModel::onTinyAsrAnswerError,
             onSpeakPermissionDenied = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
         )
     }
@@ -129,13 +141,14 @@ fun TranslateScreen(
                             }
                         }
                         OutlinedTextField(
-                            value = state.inputText,
+                            value = inputTextWithPreview,
                             onValueChange = viewModel::onInputChanged,
                             label = { Text("Text to translate") },
                             placeholder = { Text("Enter a word, phrase, or sentence") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 120.dp),
+                            readOnly = state.voiceTranscriptionPreview.isNotBlank(),
                             maxLines = 10,
                             shape = RoundedCornerShape(18.dp)
                         )
@@ -144,12 +157,19 @@ fun TranslateScreen(
                             onCameraClick = onCameraClick,
                             onGalleryImagePicked = onGalleryImageReady,
                             onVoiceRecordingReady = viewModel::onVoiceRecordingReady,
+                            speechToTextEngine = state.speechToTextEngine,
+                            speechLanguage = state.speechLanguage,
+                            onTinyAsrProgress = viewModel::onTinyAsrTranscriptionProgress,
+                            onTinyAsrFinished = viewModel::onTinyAsrTranscriptionFinished,
+                            onTinyAsrError = viewModel::onTinyAsrTranscriptionError,
                             onPermissionDenied = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
                         )
 
                         Button(
                             onClick = viewModel::onTranslate,
-                            enabled = !state.isTranslating && state.inputText.isNotBlank(),
+                            enabled = !state.isTranslating &&
+                                state.voiceTranscriptionPreview.isBlank() &&
+                                state.inputText.isNotBlank(),
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
@@ -345,9 +365,14 @@ private fun WordBottomSheet(
     isSpeakingAnswer: Boolean,
     speakAnswerTranscript: String?,
     speakAnswerError: String?,
+    speechToTextEngine: com.langsen.domain.model.SpeechToTextEngine,
+    speechLanguage: String,
     onDismiss: () -> Unit,
     onSaveCard: (Long) -> Unit,
     onSpeakAnswerReady: (ByteArray) -> Unit,
+    onTinyAsrAnswerProgress: (String) -> Unit,
+    onTinyAsrAnswerReady: (String) -> Unit,
+    onTinyAsrError: (String) -> Unit,
     onSpeakPermissionDenied: (String) -> Unit
 ) {
     var showDeckPicker by remember { mutableStateOf(false) }
@@ -377,7 +402,12 @@ private fun WordBottomSheet(
                         isSpeakingAnswer = isSpeakingAnswer,
                         speakAnswerTranscript = speakAnswerTranscript,
                         speakAnswerError = speakAnswerError,
+                        speechToTextEngine = speechToTextEngine,
+                        speechLanguage = speechLanguage,
                         onSpeakAnswerReady = onSpeakAnswerReady,
+                        onTinyAsrAnswerProgress = onTinyAsrAnswerProgress,
+                        onTinyAsrAnswerReady = onTinyAsrAnswerReady,
+                        onTinyAsrError = onTinyAsrError,
                         onPermissionDenied = onSpeakPermissionDenied
                     )
                 }
@@ -402,7 +432,12 @@ private fun SpeakAnswerSection(
     isSpeakingAnswer: Boolean,
     speakAnswerTranscript: String?,
     speakAnswerError: String?,
+    speechToTextEngine: com.langsen.domain.model.SpeechToTextEngine,
+    speechLanguage: String,
     onSpeakAnswerReady: (ByteArray) -> Unit,
+    onTinyAsrAnswerProgress: (String) -> Unit,
+    onTinyAsrAnswerReady: (String) -> Unit,
+    onTinyAsrError: (String) -> Unit,
     onPermissionDenied: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -422,7 +457,12 @@ private fun SpeakAnswerSection(
             }
         } else {
             SpeakAnswerButton(
+                speechToTextEngine = speechToTextEngine,
+                speechLanguage = speechLanguage,
                 onRecordingReady = onSpeakAnswerReady,
+                onTinyAsrProgress = onTinyAsrAnswerProgress,
+                onTinyAsrFinished = onTinyAsrAnswerReady,
+                onTinyAsrError = onTinyAsrError,
                 onPermissionDenied = onPermissionDenied
             )
         }

@@ -1,6 +1,8 @@
 package com.langsen.presentation.translation
 
 import com.langsen.domain.usecase.CreateCardUseCase
+import com.langsen.domain.model.SpeechToTextEngine
+import com.langsen.domain.usecase.GetAISettingsUseCase
 import com.langsen.domain.usecase.TranscribeAudioUseCase
 import com.langsen.domain.usecase.TranslateImageUseCase
 import com.langsen.domain.usecase.TranslateTextUseCase
@@ -25,13 +27,23 @@ class TranslationViewModel(
     private val translateImage: TranslateImageUseCase,
     private val translateVoice: TranslateVoiceUseCase,
     private val transcribeAudio: TranscribeAudioUseCase,
-    private val translationHistoryRepository: TranslationHistoryRepository
+    private val translationHistoryRepository: TranslationHistoryRepository,
+    private val getAISettings: GetAISettingsUseCase
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _state = MutableStateFlow(TranslationState())
     val state: StateFlow<TranslationState> = _state.asStateFlow()
 
     init {
+        scope.launch {
+            val settings = getAISettings()
+            _state.update {
+                it.copy(
+                    speechToTextEngine = settings?.speechToTextEngine ?: SpeechToTextEngine.WHISPER,
+                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English"
+                )
+            }
+        }
         scope.launch {
             deckRepository.getDecks().collect { decks ->
                 _state.update { it.copy(decks = decks) }
@@ -43,6 +55,36 @@ class TranslationViewModel(
     }
 
     fun onInputChanged(text: String) = _state.update { it.copy(inputText = text) }
+
+    fun refreshSpeechSettings() {
+        scope.launch {
+            val settings = getAISettings()
+            _state.update {
+                it.copy(
+                    speechToTextEngine = settings?.speechToTextEngine ?: SpeechToTextEngine.WHISPER,
+                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English"
+                )
+            }
+        }
+    }
+
+    fun onTinyAsrTranscriptionProgress(text: String) =
+        _state.update { it.copy(voiceTranscriptionPreview = text) }
+
+    fun onTinyAsrTranscriptionFinished(text: String) {
+        val currentInput = _state.value.inputText
+        val combinedText = if (currentInput.isBlank()) {
+            text
+        } else {
+            "${currentInput.trimEnd()}\n$text"
+        }
+        _state.update {
+            it.copy(inputText = combinedText, voiceTranscriptionPreview = "", error = null)
+        }
+    }
+
+    fun onTinyAsrTranscriptionError(message: String) =
+        _state.update { it.copy(voiceTranscriptionPreview = "", error = message) }
 
     fun onTranslate() {
         val text = _state.value.inputText.trim()
@@ -131,6 +173,24 @@ class TranslationViewModel(
                 }
             )
         }
+    }
+
+    fun onTinyAsrAnswerTranscribed(transcript: String) {
+        _state.update {
+            it.copy(
+                isSpeakingAnswer = false,
+                speakAnswerTranscript = transcript,
+                speakAnswerError = null
+            )
+        }
+    }
+
+    fun onTinyAsrAnswerProgress(transcript: String) {
+        _state.update { it.copy(speakAnswerTranscript = transcript, speakAnswerError = null) }
+    }
+
+    fun onTinyAsrAnswerError(message: String) {
+        _state.update { it.copy(isSpeakingAnswer = false, speakAnswerError = message) }
     }
 
     fun onSaveCard(deckId: Long) {

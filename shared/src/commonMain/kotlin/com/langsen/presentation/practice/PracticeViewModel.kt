@@ -7,12 +7,14 @@ import com.langsen.domain.model.Deck
 import com.langsen.domain.model.PracticeAudioKind
 import com.langsen.domain.model.PracticeTtsAudio
 import com.langsen.domain.model.SrsRating
+import com.langsen.domain.model.SpeechToTextEngine
 import com.langsen.domain.model.WordExplanation
 import com.langsen.domain.repository.DeckRepository
 import com.langsen.domain.repository.PracticeHistoryRepository
 import com.langsen.domain.usecase.ExplainWordMorphologicalVariationsUseCase
 import com.langsen.domain.usecase.ExplainWordUseCase
 import com.langsen.domain.usecase.GetNextCardUseCase
+import com.langsen.domain.usecase.GetAISettingsUseCase
 import com.langsen.domain.usecase.RecordReviewUseCase
 import com.langsen.domain.usecase.TranscribeAudioUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +35,8 @@ class PracticeViewModel(
     private val explainWord: ExplainWordUseCase,
     private val explainWordMorphologicalVariations: ExplainWordMorphologicalVariationsUseCase,
     private val deckRepository: DeckRepository,
-    private val practiceHistory: PracticeHistoryRepository
+    private val practiceHistory: PracticeHistoryRepository,
+    private val getAISettings: GetAISettingsUseCase
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _state = MutableStateFlow<PracticeUiState>(PracticeUiState.LoadingCard)
@@ -103,6 +106,8 @@ class PracticeViewModel(
                 )
                 result to recordId
             }
+            val speechToTextEngine = getAISettings()?.speechToTextEngine
+                ?: SpeechToTextEngine.WHISPER
             _state.value = questionResult.fold(
                 onSuccess = { (result, recordId) ->
                     PracticeUiState.QuestionReady(
@@ -110,6 +115,7 @@ class PracticeViewModel(
                         questionResult = result,
                         practiceRecordId = recordId,
                         targetLanguage = deck.targetLanguage,
+                        speechToTextEngine = speechToTextEngine,
                         cefrLevel = deck.cefrLevel
                     )
                 },
@@ -147,6 +153,8 @@ class PracticeViewModel(
                 )
                 result to recordId
             }
+            val speechToTextEngine = getAISettings()?.speechToTextEngine
+                ?: SpeechToTextEngine.WHISPER
             _state.value = questionResult.fold(
                 onSuccess = { (result, recordId) ->
                     PracticeUiState.QuestionReady(
@@ -155,6 +163,7 @@ class PracticeViewModel(
                         questionResult = result,
                         practiceRecordId = recordId,
                         targetLanguage = deck.targetLanguage,
+                        speechToTextEngine = speechToTextEngine,
                         cefrLevel = deck.cefrLevel
                     )
                 },
@@ -234,6 +243,11 @@ class PracticeViewModel(
     fun onSpeakAnswerError(message: String) {
         val s = _state.value as? PracticeUiState.QuestionReady ?: return
         _state.value = s.copy(isTranscribing = false, speechError = message)
+    }
+
+    fun onTinyAsrTranscriptChanged(transcript: String) {
+        val s = _state.value as? PracticeUiState.QuestionReady ?: return
+        _state.value = s.copy(userInput = transcript, speechError = null)
     }
 
     fun onWordClicked(word: String, context: String) {

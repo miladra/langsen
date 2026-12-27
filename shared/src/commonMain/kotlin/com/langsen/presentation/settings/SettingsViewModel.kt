@@ -3,6 +3,7 @@ package com.langsen.presentation.settings
 import com.langsen.domain.model.AIProvider
 import com.langsen.domain.model.ProviderCredentials
 import com.langsen.domain.model.SpeechEngine
+import com.langsen.domain.model.SpeechToTextEngine
 import com.langsen.domain.usecase.GetAISettingsUseCase
 import com.langsen.domain.usecase.SaveAISettingsUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +32,8 @@ class SettingsViewModel(
                         credentialsMap = settings.credentials,
                         firstLanguage = settings.firstLanguage.ifBlank { "English" },
                         secondLanguage = settings.secondLanguage.ifBlank { "Persian" },
-                        speechEngine = settings.speechEngine
+                        speechEngine = settings.speechEngine,
+                        speechToTextEngine = settings.speechToTextEngine
                     )
                 }
             } ?: _state.update {
@@ -61,6 +63,8 @@ class SettingsViewModel(
     fun onFirstLanguageChanged(lang: String) = _state.update { it.copy(firstLanguage = lang) }
     fun onSecondLanguageChanged(lang: String) = _state.update { it.copy(secondLanguage = lang) }
     fun onSpeechEngineChanged(engine: SpeechEngine) = _state.update { it.copy(speechEngine = engine) }
+    fun onSpeechToTextEngineChanged(engine: SpeechToTextEngine) =
+        _state.update { it.copy(speechToTextEngine = engine) }
 
     fun onSave() {
         val s = _state.value
@@ -74,7 +78,8 @@ class SettingsViewModel(
                     s.model.trim(),
                     s.firstLanguage.trim(),
                     s.secondLanguage.trim(),
-                    s.speechEngine
+                    s.speechEngine,
+                    s.speechToTextEngine
                 )
             }.fold(
                 onSuccess = { _state.update { it.copy(isSaving = false, savedSuccessfully = true) } },

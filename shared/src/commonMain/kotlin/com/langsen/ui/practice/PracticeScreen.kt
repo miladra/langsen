@@ -208,7 +208,12 @@ fun PracticeScreen(
 
                         if (!s.isTranscribing) {
                             SpeakAnswerButton(
+                                speechToTextEngine = s.speechToTextEngine,
+                                speechLanguage = s.targetLanguage,
                                 onRecordingReady = { bytes -> viewModel.onSpeakAnswerReady(bytes) },
+                                onTinyAsrProgress = viewModel::onTinyAsrTranscriptChanged,
+                                onTinyAsrFinished = viewModel::onTinyAsrTranscriptChanged,
+                                onTinyAsrError = viewModel::onSpeakAnswerError,
                                 onPermissionDenied = { msg -> viewModel.onSpeakAnswerError(msg) }
                             )
                         } else {

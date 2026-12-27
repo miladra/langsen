@@ -69,7 +69,7 @@ val sharedModule = module {
     factory { TranscribeAudioUseCase(get(), get()) }
 
     // Translation ViewModel
-    single { TranslationViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { TranslationViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 
     // Use cases
     factory { GetDecksUseCase(get()) }
@@ -103,7 +103,8 @@ val sharedModule = module {
             get<ExplainWordUseCase>(),
             get<ExplainWordMorphologicalVariationsUseCase>(),
             get<DeckRepository>(),
-            get<PracticeHistoryRepository>()
+            get<PracticeHistoryRepository>(),
+            get<GetAISettingsUseCase>()
         )
     }
     factory { PracticeHistoryViewModel(get(), get(), get(), get()) }

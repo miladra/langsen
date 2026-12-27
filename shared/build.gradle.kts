@@ -1,4 +1,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.gradle.api.tasks.Exec
+import java.io.File
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -56,14 +59,65 @@ kotlin {
     }
 }
 
+val tinyAsrJniLibs = layout.buildDirectory.dir("generated/tinyasr-jni-libs")
+val tinyAsrNativeProject = layout.projectDirectory.dir("src/androidMain/tinyasr-native")
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+val androidSdkPath = localProperties.getProperty("sdk.dir")
+    ?: System.getenv("ANDROID_SDK_ROOT")
+    ?: System.getenv("ANDROID_HOME")
+val androidNdkPath = System.getenv("ANDROID_NDK_HOME")
+    ?: androidSdkPath?.let { sdkPath ->
+        file("$sdkPath/ndk").listFiles()
+            ?.filter { it.isDirectory }
+            ?.maxByOrNull { it.name }
+            ?.absolutePath
+    }
+val cargoBinDirectory = file("${System.getProperty("user.home")}/.cargo/bin")
+val cargoExecutable = cargoBinDirectory.resolve(if (System.getProperty("os.name").startsWith("Windows")) "cargo.exe" else "cargo")
+    .takeIf { it.isFile }
+    ?.absolutePath
+    ?: "cargo"
+val buildTinyAsrAndroid by tasks.registering(Exec::class) {
+    inputs.file(tinyAsrNativeProject.file("Cargo.toml"))
+    inputs.file(tinyAsrNativeProject.file("Cargo.lock"))
+    inputs.dir(tinyAsrNativeProject.dir("src"))
+    inputs.dir(tinyAsrNativeProject.dir(".cargo"))
+    outputs.dir(tinyAsrJniLibs)
+    workingDir(tinyAsrNativeProject)
+    environment(
+        "PATH",
+        listOf(cargoBinDirectory.absolutePath, System.getenv("PATH").orEmpty())
+            .filter { it.isNotBlank() }
+            .joinToString(File.pathSeparator)
+    )
+    androidNdkPath?.let { environment("ANDROID_NDK_HOME", it) }
+    commandLine(
+        cargoExecutable, "ndk",
+        "-t", "arm64-v8a",
+        "-t", "armeabi-v7a",
+        "-t", "x86_64",
+        "-P", "29",
+        "-o", tinyAsrJniLibs.get().asFile.absolutePath,
+        "build", "--release", "--locked"
+    )
+}
+
 android {
     namespace = "com.langsen.shared"
     compileSdk = 35
     defaultConfig { minSdk = 29 }
+    sourceSets.getByName("main").jniLibs.srcDir(tinyAsrJniLibs)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
+
+tasks.matching { it.name.endsWith("JniLibFolders") }.configureEach {
+    dependsOn(buildTinyAsrAndroid)
 }
 
 sqldelight {

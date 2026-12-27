@@ -14,7 +14,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.langsen.domain.model.AIProvider
 import com.langsen.domain.model.SpeechEngine
+import com.langsen.domain.model.SpeechToTextEngine
 import com.langsen.presentation.settings.SettingsViewModel
+import com.langsen.platform.isTinyAsrAvailable
 import org.koin.compose.koinInject
 
 private fun AIProvider.displayName() = when (this) {
@@ -30,8 +32,10 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinInject()
 ) {
     val state by viewModel.state.collectAsState()
+    val tinyAsrAvailable = isTinyAsrAvailable()
     var providerExpanded by remember { mutableStateOf(false) }
     var speechEngineExpanded by remember { mutableStateOf(false) }
+    var speechToTextEngineExpanded by remember { mutableStateOf(false) }
     var apiKeyVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.savedSuccessfully) {
@@ -136,6 +140,52 @@ fun SettingsScreen(
             }
             Text(
                 "Gemini TTS uses the Gemini API key saved under the Gemini provider.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            ExposedDropdownMenuBox(
+                expanded = speechToTextEngineExpanded,
+                onExpandedChange = { speechToTextEngineExpanded = it }
+            ) {
+                OutlinedTextField(
+                    value = when (state.speechToTextEngine) {
+                        SpeechToTextEngine.WHISPER -> "Whisper (online)"
+                        SpeechToTextEngine.TINYASR -> "TinyASR (on-device, Android)"
+                    },
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Speech-to-text engine") },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = speechToTextEngineExpanded)
+                    },
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                )
+                ExposedDropdownMenu(
+                    expanded = speechToTextEngineExpanded,
+                    onDismissRequest = { speechToTextEngineExpanded = false }
+                ) {
+                    SpeechToTextEngine.entries.forEach { engine ->
+                        DropdownMenuItem(
+                            enabled = engine != SpeechToTextEngine.TINYASR || tinyAsrAvailable,
+                            text = {
+                                Text(
+                                    when (engine) {
+                                        SpeechToTextEngine.WHISPER -> "Whisper (online)"
+                                        SpeechToTextEngine.TINYASR -> "TinyASR (on-device, Android)"
+                                    }
+                                )
+                            },
+                            onClick = {
+                                viewModel.onSpeechToTextEngineChanged(engine)
+                                speechToTextEngineExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            Text(
+                "Whisper uses your selected AI provider. TinyASR streams on-device and downloads a language model (about 30–40 MB) on first use. Translation uses the first language above; practice uses the deck language.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

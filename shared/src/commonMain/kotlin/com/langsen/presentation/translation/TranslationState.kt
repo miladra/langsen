@@ -1,6 +1,7 @@
 package com.langsen.presentation.translation
 
 import com.langsen.domain.model.Deck
+import com.langsen.domain.model.SpeechToTextEngine
 
 data class TranslationState(
     val inputText: String = "",
@@ -20,5 +21,8 @@ data class TranslationState(
     val pendingAudioBytes: ByteArray? = null,
     val isSpeakingAnswer: Boolean = false,
     val speakAnswerTranscript: String? = null,
-    val speakAnswerError: String? = null
+    val speakAnswerError: String? = null,
+    val speechToTextEngine: SpeechToTextEngine = SpeechToTextEngine.WHISPER,
+    val speechLanguage: String = "English",
+    val voiceTranscriptionPreview: String = ""
 )

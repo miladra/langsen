@@ -10,6 +10,11 @@ enum class SpeechEngine {
     GEMINI
 }
 
+enum class SpeechToTextEngine {
+    WHISPER,
+    TINYASR
+}
+
 enum class AIProvider {
     OPENAI,
     GEMINI,
@@ -32,7 +37,8 @@ data class AISettings(
     val credentials: Map<AIProvider, ProviderCredentials> = emptyMap(),
     val firstLanguage: String = DEFAULT_FIRST_LANGUAGE,
     val secondLanguage: String = DEFAULT_SECOND_LANGUAGE,
-    val speechEngine: SpeechEngine = SpeechEngine.DEVICE
+    val speechEngine: SpeechEngine = SpeechEngine.DEVICE,
+    val speechToTextEngine: SpeechToTextEngine = SpeechToTextEngine.WHISPER
 ) {
     val apiKey: String get() = credentials[provider]?.apiKey ?: ""
     val model: String get() = credentials[provider]?.model ?: provider.defaultModel()
