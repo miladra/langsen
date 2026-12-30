@@ -2,6 +2,7 @@ package com.langsen.domain.model
 
 private const val DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 private const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite"
+private const val DEFAULT_OPENROUTER_MODEL = "openrouter/free"
 private const val DEFAULT_FIRST_LANGUAGE = "English"
 private const val DEFAULT_SECOND_LANGUAGE = "Persian"
 
@@ -18,12 +19,14 @@ enum class SpeechToTextEngine {
 enum class AIProvider {
     OPENAI,
     GEMINI,
-    GROQ;
+    GROQ,
+    OPENROUTER;
 
     fun defaultModel(): String = when (this) {
         OPENAI -> ""
         GEMINI -> DEFAULT_GEMINI_MODEL
         GROQ -> DEFAULT_GROQ_MODEL
+        OPENROUTER -> DEFAULT_OPENROUTER_MODEL
     }
 }
 

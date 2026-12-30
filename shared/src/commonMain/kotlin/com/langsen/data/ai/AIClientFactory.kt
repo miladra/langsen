@@ -13,6 +13,7 @@ class AIClientFactory(private val httpClient: HttpClient) {
             AIProvider.OPENAI -> OpenAIClient(httpClient, settings.apiKey, settings.model)
             AIProvider.GEMINI -> GeminiClient(httpClient, settings.apiKey, settings.model)
             AIProvider.GROQ -> GroqClient(httpClient, settings.apiKey, settings.model)
+            AIProvider.OPENROUTER -> OpenRouterClient(httpClient, settings.apiKey, settings.model)
         }
     }
 }

@@ -23,6 +23,7 @@ private fun AIProvider.displayName() = when (this) {
     AIProvider.OPENAI -> "OpenAI"
     AIProvider.GEMINI -> "Gemini"
     AIProvider.GROQ -> "Groq"
+    AIProvider.OPENROUTER -> "OpenRouter"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,7 +100,7 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = state.model,
                 onValueChange = viewModel::onModelChanged,
-                label = { Text("Model (e.g. gpt-4o, gemini-1.5-flash, llama3-70b-8192)") },
+                label = { Text("Model (e.g. openrouter/free, gpt-4o, gemini-1.5-flash)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
