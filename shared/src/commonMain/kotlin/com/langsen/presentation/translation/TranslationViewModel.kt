@@ -3,6 +3,7 @@ package com.langsen.presentation.translation
 import com.langsen.domain.usecase.CreateCardUseCase
 import com.langsen.domain.model.SpeechToTextEngine
 import com.langsen.domain.usecase.GetAISettingsUseCase
+import com.langsen.domain.usecase.ImproveTextUseCase
 import com.langsen.domain.usecase.TranscribeAudioUseCase
 import com.langsen.domain.usecase.TranslateImageUseCase
 import com.langsen.domain.usecase.TranslateTextUseCase
@@ -28,7 +29,8 @@ class TranslationViewModel(
     private val translateVoice: TranslateVoiceUseCase,
     private val transcribeAudio: TranscribeAudioUseCase,
     private val translationHistoryRepository: TranslationHistoryRepository,
-    private val getAISettings: GetAISettingsUseCase
+    private val getAISettings: GetAISettingsUseCase,
+    private val improveText: ImproveTextUseCase
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _state = MutableStateFlow(TranslationState())
@@ -40,7 +42,6 @@ class TranslationViewModel(
             _state.update {
                 it.copy(
                     speechToTextEngine = settings?.speechToTextEngine ?: SpeechToTextEngine.WHISPER,
-                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English",
                     translationLanguage = settings?.secondLanguage?.ifBlank { "Persian" } ?: "Persian"
                 )
             }
@@ -55,7 +56,53 @@ class TranslationViewModel(
         }
     }
 
-    fun onInputChanged(text: String) = _state.update { it.copy(inputText = text) }
+    fun onInputChanged(text: String) = _state.update {
+        it.copy(inputText = text, textImprovementError = null)
+    }
+
+    fun onClearInput() = _state.update {
+        it.copy(inputText = "", voiceTranscriptionPreview = "", textImprovementError = null)
+    }
+
+    fun onImproveText() {
+        val current = _state.value
+        val text = current.inputText.trim()
+        if (
+            text.isBlank() ||
+            current.isImprovingText ||
+            current.isTranslating ||
+            current.voiceTranscriptionPreview.isNotBlank()
+        ) return
+
+        _state.update { it.copy(isImprovingText = true, textImprovementError = null) }
+        scope.launch {
+            runCatching { improveText(text, current.speechLanguage) }.fold(
+                onSuccess = { improvedText ->
+                    _state.update {
+                        if (it.inputText.trim() == text) {
+                            it.copy(inputText = improvedText, isImprovingText = false)
+                        } else {
+                            it.copy(
+                                isImprovingText = false,
+                                textImprovementError = "Text changed before the improvement finished. Try again."
+                            )
+                        }
+                    }
+                },
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(
+                            isImprovingText = false,
+                            textImprovementError = error.message ?: "Could not improve text"
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun onSpeechLanguageChanged(language: String) =
+        _state.update { it.copy(speechLanguage = language) }
 
     fun refreshSpeechSettings() {
         scope.launch {
@@ -63,7 +110,6 @@ class TranslationViewModel(
             _state.update {
                 it.copy(
                     speechToTextEngine = settings?.speechToTextEngine ?: SpeechToTextEngine.WHISPER,
-                    speechLanguage = settings?.firstLanguage?.ifBlank { "English" } ?: "English",
                     translationLanguage = settings?.secondLanguage?.ifBlank { "Persian" } ?: "Persian"
                 )
             }
@@ -165,8 +211,9 @@ class TranslationViewModel(
 
     fun onSpeakAnswerReady(audioBytes: ByteArray) {
         _state.update { it.copy(isSpeakingAnswer = true, speakAnswerTranscript = null, speakAnswerError = null) }
+        val language = _state.value.speechLanguage
         scope.launch {
-            runCatching { transcribeAudio(audioBytes, "") }.fold(
+            runCatching { transcribeAudio(audioBytes, language) }.fold(
                 onSuccess = { transcript ->
                     _state.update { it.copy(isSpeakingAnswer = false, speakAnswerTranscript = transcript) }
                 },
@@ -244,8 +291,9 @@ class TranslationViewModel(
 
     fun onVoiceRecordingReady(audioBytes: ByteArray) {
         _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingAudioBytes = audioBytes, pendingImageBytes = null) }
+        val language = _state.value.speechLanguage
         scope.launch {
-            runCatching { transcribeAudio(audioBytes, "") }.fold(
+            runCatching { transcribeAudio(audioBytes, language) }.fold(
                 onSuccess = { transcript ->
                     val currentInput = _state.value.inputText
                     val combinedText = if (currentInput.isBlank()) {

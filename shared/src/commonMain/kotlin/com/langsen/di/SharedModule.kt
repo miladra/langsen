@@ -60,6 +60,7 @@ val sharedModule = module {
     factory { GenerateDailyWordUseCase(get(), get()) }
 
     // Translation use cases
+    factory { ImproveTextUseCase(get(), get()) }
     factory { TranslateTextUseCase(get(), get()) }
     factory { TranslateWordUseCase(get(), get()) }
     factory { ExplainWordUseCase(get(), get()) }
@@ -69,7 +70,7 @@ val sharedModule = module {
     factory { TranscribeAudioUseCase(get(), get()) }
 
     // Translation ViewModel
-    single { TranslationViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { TranslationViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 
     // Use cases
     factory { GetDecksUseCase(get()) }

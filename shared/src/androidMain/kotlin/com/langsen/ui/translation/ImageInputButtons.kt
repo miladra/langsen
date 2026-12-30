@@ -7,7 +7,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
@@ -36,7 +35,8 @@ actual fun ImageInputButtons(
     onTinyAsrProgress: (String) -> Unit,
     onTinyAsrFinished: (String) -> Unit,
     onTinyAsrError: (String) -> Unit,
-    onPermissionDenied: (String) -> Unit
+    onPermissionDenied: (String) -> Unit,
+    modifier: Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -80,33 +80,33 @@ actual fun ImageInputButtons(
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        OutlinedButton(
+        IconButton(
             onClick = {
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                     PackageManager.PERMISSION_GRANTED
                 if (granted) onCameraClick()
                 else permissionLauncher.launch(Manifest.permission.CAMERA)
             },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(Icons.Default.CameraAlt, contentDescription = "Scan text")
         }
 
-        OutlinedButton(
+        IconButton(
             onClick = {
                 galleryLauncher.launch(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
             },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(Icons.Default.Image, contentDescription = "Gallery")
         }
 
-        OutlinedButton(
+        IconButton(
             onClick = {
                 if (!isRecording && !isTinyAsrStarting) {
                     val micGranted = ContextCompat.checkSelfPermission(
@@ -114,7 +114,7 @@ actual fun ImageInputButtons(
                     ) == PackageManager.PERMISSION_GRANTED
                     if (!micGranted) {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        return@OutlinedButton
+                        return@IconButton
                     }
                     if (speechToTextEngine == SpeechToTextEngine.TINYASR) {
                         isTinyAsrStarting = true
@@ -140,11 +140,11 @@ actual fun ImageInputButtons(
                                 onTinyAsrError(message)
                             }
                         )
-                        return@OutlinedButton
+                        return@IconButton
                     }
                     runCatching { recorder.start() }.onFailure { e ->
                         onPermissionDenied(e.message ?: "Could not start recording")
-                        return@OutlinedButton
+                        return@IconButton
                     }
                     isRecording = true
                 } else {
@@ -164,14 +164,8 @@ actual fun ImageInputButtons(
                     }
                 }
             },
-            modifier = Modifier.weight(1f),
-            enabled = !isTinyAsrStarting,
-            colors = if (isRecording)
-                ButtonDefaults.outlinedButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            else
-                ButtonDefaults.outlinedButtonColors()
+            modifier = Modifier.size(48.dp),
+            enabled = !isTinyAsrStarting
         ) {
             if (isTinyAsrStarting) {
                 CircularProgressIndicator(

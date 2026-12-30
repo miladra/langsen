@@ -76,6 +76,9 @@ class GeminiClient(
         return geminiCompletion(listOf(GeminiPart(text = prompt)))
     }
 
+    override suspend fun improveText(text: String, language: String): String =
+        geminiCompletion(listOf(GeminiPart(text = buildImproveTextPrompt(text, language))))
+
     override suspend fun transcribeAudio(audioBytes: ByteArray, language: String): String {
         val base64 = audioBytes.encodeBase64()
         return geminiCompletion(listOf(

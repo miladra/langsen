@@ -1,6 +1,7 @@
 package com.langsen.ui.translation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.langsen.domain.model.SpeechToTextEngine
 
 @Composable
@@ -13,5 +14,6 @@ expect fun ImageInputButtons(
     onTinyAsrProgress: (String) -> Unit,
     onTinyAsrFinished: (String) -> Unit,
     onTinyAsrError: (String) -> Unit,
-    onPermissionDenied: (String) -> Unit
+    onPermissionDenied: (String) -> Unit,
+    modifier: Modifier = Modifier
 )

@@ -56,6 +56,9 @@ class OpenAIClient(
         return chatCompletion(prompt)
     }
 
+    override suspend fun improveText(text: String, language: String): String =
+        chatCompletion(buildImproveTextPrompt(text, language))
+
     override suspend fun transcribeAudio(audioBytes: ByteArray, language: String): String {
         @Serializable
         data class TranscriptionResponse(val text: String)

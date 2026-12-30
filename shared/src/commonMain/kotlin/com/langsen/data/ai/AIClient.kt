@@ -21,6 +21,7 @@ interface AIClient {
     ): String
     suspend fun generateDailyWord(language: String, level: String): Card
     suspend fun translateText(text: String, toLang: String): String
+    suspend fun improveText(text: String, language: String): String
     suspend fun translateWord(
         word: String,
         fullContext: String,

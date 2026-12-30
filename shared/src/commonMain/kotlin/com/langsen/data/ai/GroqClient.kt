@@ -55,6 +55,9 @@ class GroqClient(
         return groqCompletion(prompt)
     }
 
+    override suspend fun improveText(text: String, language: String): String =
+        groqCompletion(buildImproveTextPrompt(text, language))
+
     override suspend fun translateImage(imageBytes: ByteArray, toLang: String): String {
         throw UnsupportedOperationException("Groq does not support image input. Switch to Gemini or OpenAI in Settings.")
     }

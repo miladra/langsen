@@ -33,7 +33,7 @@ class TranscribeAudioUseCase(
             "japanese", "ja" -> "ja"
             "korean", "ko" -> "ko"
             "chinese", "zh" -> "zh"
-            "persian", "fa" -> "fa"
+            "farsi", "persian", "fa" -> "fa"
             "russian", "ru" -> "ru"
             "turkish", "tr" -> "tr"
             "polish", "pl" -> "pl"

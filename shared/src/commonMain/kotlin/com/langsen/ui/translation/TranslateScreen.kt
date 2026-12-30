@@ -7,9 +7,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +47,7 @@ fun TranslateScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var isSpeakingTranslation by remember { mutableStateOf(false) }
+    var speechLanguageMenuExpanded by remember { mutableStateOf(false) }
     val inputTextWithPreview = when {
         state.voiceTranscriptionPreview.isBlank() -> state.inputText
         state.inputText.isBlank() -> state.voiceTranscriptionPreview
@@ -128,19 +135,66 @@ fun TranslateScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "Practice mode",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            if (state.history.isNotEmpty()) {
-                                OutlinedButton(
-                                    onClick = viewModel::onToggleHistory,
-                                    shape = RoundedCornerShape(16.dp)
+                            Box {
+                                IconButton(
+                                    onClick = { speechLanguageMenuExpanded = true }
                                 ) {
-                                    Icon(Icons.Default.History, contentDescription = null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("History")
+                                    Icon(
+                                        Icons.Default.Language,
+                                        contentDescription = "Speech language: ${state.speechLanguage}"
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = speechLanguageMenuExpanded,
+                                    onDismissRequest = { speechLanguageMenuExpanded = false }
+                                ) {
+                                    listOf("German", "English", "Farsi").forEach { language ->
+                                        DropdownMenuItem(
+                                            text = { Text(language) },
+                                            trailingIcon = {
+                                                if (state.speechLanguage == language) {
+                                                    Icon(Icons.Default.Check, contentDescription = null)
+                                                }
+                                            },
+                                            onClick = {
+                                                viewModel.onSpeechLanguageChanged(language)
+                                                speechLanguageMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (inputTextWithPreview.isNotBlank()) {
+                                    IconButton(
+                                        onClick = viewModel::onImproveText,
+                                        enabled = !state.isImprovingText &&
+                                            !state.isTranslating &&
+                                            state.voiceTranscriptionPreview.isBlank()
+                                    ) {
+                                        if (state.isImprovingText) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(18.dp),
+                                                strokeWidth = 2.dp
+                                            )
+                                        } else {
+                                            Icon(
+                                                Icons.Default.AutoFixHigh,
+                                                contentDescription = "Fix grammar and make text sound natural"
+                                            )
+                                        }
+                                    }
+                                    IconButton(
+                                        onClick = viewModel::onClearInput,
+                                        enabled = !state.isImprovingText
+                                    ) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Clear text")
+                                    }
+                                }
+                                if (state.history.isNotEmpty()) {
+                                    IconButton(onClick = viewModel::onToggleHistory) {
+                                        Icon(Icons.Default.History, contentDescription = "History")
+                                    }
                                 }
                             }
                         }
@@ -151,45 +205,69 @@ fun TranslateScreen(
                             placeholder = { Text("Enter a word, phrase, or sentence") },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 120.dp),
-                            readOnly = state.voiceTranscriptionPreview.isNotBlank(),
+                                .heightIn(min = 240.dp),
+                            readOnly = state.voiceTranscriptionPreview.isNotBlank() || state.isImprovingText,
                             maxLines = 10,
                             shape = RoundedCornerShape(18.dp)
                         )
 
-                        ImageInputButtons(
-                            onCameraClick = onCameraClick,
-                            onGalleryImagePicked = onGalleryImageReady,
-                            onVoiceRecordingReady = viewModel::onVoiceRecordingReady,
-                            speechToTextEngine = state.speechToTextEngine,
-                            speechLanguage = state.speechLanguage,
-                            onTinyAsrProgress = viewModel::onTinyAsrTranscriptionProgress,
-                            onTinyAsrFinished = viewModel::onTinyAsrTranscriptionFinished,
-                            onTinyAsrError = viewModel::onTinyAsrTranscriptionError,
-                            onPermissionDenied = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
-                        )
+                        state.textImprovementError?.let { message ->
+                            Text(
+                                text = message,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
 
-                        Button(
-                            onClick = viewModel::onTranslate,
-                            enabled = !state.isTranslating &&
-                                state.voiceTranscriptionPreview.isBlank() &&
-                                state.inputText.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = RoundedCornerShape(16.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (state.isTranslating) {
+                            ImageInputButtons(
+                                onCameraClick = onCameraClick,
+                                onGalleryImagePicked = onGalleryImageReady,
+                                onVoiceRecordingReady = viewModel::onVoiceRecordingReady,
+                                speechToTextEngine = state.speechToTextEngine,
+                                speechLanguage = state.speechLanguage,
+                                onTinyAsrProgress = viewModel::onTinyAsrTranscriptionProgress,
+                                onTinyAsrFinished = viewModel::onTinyAsrTranscriptionFinished,
+                                onTinyAsrError = viewModel::onTinyAsrTranscriptionError,
+                                onPermissionDenied = { message ->
+                                    scope.launch { snackbarHostState.showSnackbar(message) }
+                                },
+                                modifier = Modifier.width(144.dp)
+                            )
+
+                            Button(
+                                onClick = viewModel::onTranslate,
+                                enabled = !state.isTranslating &&
+                                    !state.isImprovingText &&
+                                    state.voiceTranscriptionPreview.isBlank() &&
+                                    state.inputText.isNotBlank(),
+                                modifier = Modifier.weight(1f).height(52.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                    Text("Translating…")
+                                    if (state.isTranslating) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            color = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                        Text("Translating…", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                    } else {
+                                        Icon(
+                                            Icons.Default.Translate,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text("Translate")
+                                    }
                                 }
-                            } else {
-                                Text("Translate")
                             }
                         }
                     }
@@ -232,15 +310,10 @@ fun TranslateScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.End,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    "Translation",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                OutlinedButton(
+                                IconButton(
                                     onClick = {
                                         scope.launch {
                                             isSpeakingTranslation = true
@@ -257,18 +330,18 @@ fun TranslateScreen(
                                             }
                                         }
                                     },
-                                    enabled = !isSpeakingTranslation,
-                                    shape = RoundedCornerShape(16.dp)
+                                    enabled = !isSpeakingTranslation
                                 ) {
                                     if (isSpeakingTranslation) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(16.dp),
                                             strokeWidth = 2.dp
                                         )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("Preparing audio…")
                                     } else {
-                                        Text("Listen")
+                                        Icon(
+                                            Icons.Default.VolumeUp,
+                                            contentDescription = "Listen to translation"
+                                        )
                                     }
                                 }
                             }
