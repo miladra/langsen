@@ -19,7 +19,6 @@ data class TranslationState(
     val textImprovementError: String? = null,
     val wordError: String? = null,
     val saveSuccessMessage: String? = null,
-    val pendingImageBytes: ByteArray? = null,
     val pendingAudioBytes: ByteArray? = null,
     val isSpeakingAnswer: Boolean = false,
     val speakAnswerTranscript: String? = null,

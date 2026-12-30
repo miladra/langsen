@@ -5,7 +5,6 @@ import com.langsen.domain.model.SpeechToTextEngine
 import com.langsen.domain.usecase.GetAISettingsUseCase
 import com.langsen.domain.usecase.ImproveTextUseCase
 import com.langsen.domain.usecase.TranscribeAudioUseCase
-import com.langsen.domain.usecase.TranslateImageUseCase
 import com.langsen.domain.usecase.TranslateTextUseCase
 import com.langsen.domain.usecase.TranslateVoiceUseCase
 import com.langsen.domain.usecase.TranslateWordUseCase
@@ -25,7 +24,6 @@ class TranslationViewModel(
     private val translateWord: TranslateWordUseCase,
     private val deckRepository: DeckRepository,
     private val createCard: CreateCardUseCase,
-    private val translateImage: TranslateImageUseCase,
     private val translateVoice: TranslateVoiceUseCase,
     private val transcribeAudio: TranscribeAudioUseCase,
     private val translationHistoryRepository: TranslationHistoryRepository,
@@ -137,7 +135,7 @@ class TranslationViewModel(
     fun onTranslate() {
         val text = _state.value.inputText.trim()
         if (text.isBlank()) return
-        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingImageBytes = null, pendingAudioBytes = null) }
+        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingAudioBytes = null) }
         scope.launch {
             runCatching { translateText(text) }.fold(
                 onSuccess = { result ->
@@ -268,29 +266,19 @@ class TranslationViewModel(
 
     fun onSaveMessageShown() = _state.update { it.copy(saveSuccessMessage = null) }
 
-    fun onOcrTextReceived(text: String) = onInputChanged(text)
-
-    fun onImageCapturedForTranslation(imageBytes: ByteArray) {
-        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingImageBytes = imageBytes, pendingAudioBytes = null) }
-        scope.launch {
-            runCatching { translateImage(imageBytes) }.fold(
-                onSuccess = { result ->
-                    val source = _state.value.inputText.trim()
-                    _state.update { it.copy(isTranslating = false, translatedText = result, pendingImageBytes = null) }
-                    if (source.isNotBlank()) {
-                        translationHistoryRepository.addTranslation(source, result)
-                        _state.update { it.copy(history = translationHistoryRepository.getHistory()) }
-                    }
-                },
-                onFailure = { e ->
-                    _state.update { it.copy(isTranslating = false, error = e.message ?: "Image translation failed") }
-                }
-            )
-        }
+    fun onOcrTextReceived(text: String) = _state.update {
+        it.copy(
+            inputText = text,
+            translatedText = "",
+            error = null,
+            textImprovementError = null,
+            pendingAudioBytes = null,
+            voiceTranscriptionPreview = ""
+        )
     }
 
     fun onVoiceRecordingReady(audioBytes: ByteArray) {
-        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingAudioBytes = audioBytes, pendingImageBytes = null) }
+        _state.update { it.copy(isTranslating = true, error = null, translatedText = "", pendingAudioBytes = audioBytes) }
         val language = _state.value.speechLanguage
         scope.launch {
             runCatching { transcribeAudio(audioBytes, language) }.fold(
@@ -320,7 +308,6 @@ class TranslationViewModel(
     fun onRetry() {
         val s = _state.value
         when {
-            s.pendingImageBytes != null -> onImageCapturedForTranslation(s.pendingImageBytes)
             s.pendingAudioBytes != null -> onVoiceRecordingReady(s.pendingAudioBytes)
             else -> onTranslate()
         }

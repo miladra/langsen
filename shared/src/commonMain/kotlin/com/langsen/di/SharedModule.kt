@@ -70,7 +70,7 @@ val sharedModule = module {
     factory { TranscribeAudioUseCase(get(), get()) }
 
     // Translation ViewModel
-    single { TranslationViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { TranslationViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 
     // Use cases
     factory { GetDecksUseCase(get()) }

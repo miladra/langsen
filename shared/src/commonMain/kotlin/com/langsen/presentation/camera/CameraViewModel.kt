@@ -28,9 +28,6 @@ class CameraViewModel(
     private val _ocrResult = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val ocrResult: SharedFlow<String> = _ocrResult.asSharedFlow()
 
-    private val _croppedImageForTranslation = MutableSharedFlow<ByteArray>(replay = 1)
-    val croppedImageForTranslation: SharedFlow<ByteArray> = _croppedImageForTranslation.asSharedFlow()
-
     fun onPhotoCaptured(bytes: ByteArray) =
         _state.update { it.copy(capturedImageBytes = bytes, userRotationDegrees = 0, cropStart = null, cropEnd = null, error = null) }
 
@@ -85,13 +82,27 @@ class CameraViewModel(
 
         _state.update { it.copy(isExtracting = true, error = null) }
         scope.launch {
-            runCatching { textRecognizer.cropToBytes(bytes, cropRect) }.fold(
-                onSuccess = { croppedBytes ->
-                    _state.update { it.copy(isExtracting = false) }
-                    _croppedImageForTranslation.emit(croppedBytes)
+            runCatching {
+                val croppedBytes = textRecognizer.cropToBytes(bytes, cropRect)
+                textRecognizer.recognizeText(croppedBytes, null)
+            }.fold(
+                onSuccess = { text ->
+                    if (text.isBlank()) {
+                        _state.update {
+                            it.copy(isExtracting = false, error = "No text found. Try adjusting the crop.")
+                        }
+                    } else {
+                        _state.update { it.copy(isExtracting = false) }
+                        _ocrResult.emit(text)
+                    }
                 },
-                onFailure = {
-                    _state.update { it.copy(isExtracting = false, error = "Could not process image, try again") }
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(
+                            isExtracting = false,
+                            error = error.message ?: "Could not read text from image"
+                        )
+                    }
                 }
             )
         }
@@ -105,7 +116,6 @@ class CameraViewModel(
 
     fun reset() {
         _state.update { CameraState() }
-        _croppedImageForTranslation.resetReplayCache()
     }
 
     fun cancel() {

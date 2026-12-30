@@ -42,9 +42,9 @@ fun CameraPreviewScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(Unit) {
-        viewModel.croppedImageForTranslation.collect { bytes ->
+        viewModel.ocrResult.collect { text ->
             viewModel.reset()
-            translationViewModel.onImageCapturedForTranslation(bytes)
+            translationViewModel.onOcrTextReceived(text)
             onBack()
         }
     }
@@ -230,7 +230,9 @@ private fun CropOverlayScreen(
                     if (isExtracting) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
                     } else {
-                        Icon(Icons.Default.CropFree, contentDescription = "Extract")
+                        Icon(Icons.Default.CropFree, contentDescription = "Read text")
+                        Spacer(Modifier.width(6.dp))
+                        Text("Read text")
                     }
                 }
             }
