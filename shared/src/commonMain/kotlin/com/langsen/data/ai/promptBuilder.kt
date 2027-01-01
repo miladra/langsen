@@ -128,20 +128,20 @@ internal fun buildWordExplanationPrompt(
         {
           "word": "$word",
           "meaning": "short meaning in $target",
-          "partOfSpeech": "part of speech",
-          "grammarExplanation": "brief grammar and usage explanation in $target",
-          "origin": "The base form of the word"
+          "grammarExplanation": "brief practical grammar and usage explanation in $target",
+          "mentalShortcuts": "quick mental shortcuts for understanding or using the practical grammar in $target",
+          "memoryTricks": "a useful memory trick for the practical grammar in $target",
+          "commonPitfalls": "in the practical grammar, common mistakes or pitfalls to watch for in $target",
+          "origin": "the base form of the word"
         }
-        Keep the explanation accurate, concise, and contextual. Use plain JSON only, no markdown.
+        Keep every field accurate, concise, and contextual. Use plain JSON only, no markdown.
     """.trimIndent()
 }
 
 internal fun buildMorphologicalVariationsPrompt(word: String): String = """
     Create natural and short sentences with the base form of the "$word" in variations across the main parts of speech applicable to that language (typically Verb, Noun, Adjective, Adverb, and when relevant, Preposition, Conjunction, or Pronoun),
     or The word's inflectional forms in other grammatical cases such as nominative, accusative, genitive, etc.
-    For each part of speech, provide one natural example sentence using the variation.
-    
-    Return one JSON array containing at least five strings, for example:
-    ["First sentence.", "Second sentence.", "Third sentence.", "Fourth sentence.", "Fifth sentence."]
+
+    Return one JSON array containing the example sentences as strings.
     Output JSON only: no introduction, markdown, or code fences.
 """.trimIndent()

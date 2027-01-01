@@ -15,9 +15,11 @@ internal fun parseWordExplanation(raw: String, json: Json = Json { ignoreUnknown
         WordExplanation(
             word = extractStringField(cleaned, "word") ?: "",
             meaning = extractStringField(cleaned, "meaning") ?: "",
-            partOfSpeech = extractStringField(cleaned, "partOfSpeech") ?: "",
             grammarExplanation = extractStringField(cleaned, "grammarExplanation") ?: "",
             origin = extractStringField(cleaned, "origin") ?: "",
+            mentalShortcuts = extractStringField(cleaned, "mentalShortcuts") ?: "",
+            memoryTricks = extractStringField(cleaned, "memoryTricks") ?: "",
+            commonPitfalls = extractStringField(cleaned, "commonPitfalls") ?: "",
             morphologicalVariations = extractMorphologicalVariations(cleaned, json)
         )
     }

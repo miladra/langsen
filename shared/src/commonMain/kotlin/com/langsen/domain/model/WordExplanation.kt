@@ -6,8 +6,10 @@ import kotlinx.serialization.Serializable
 data class WordExplanation(
     val word: String,
     val meaning: String,
-    val partOfSpeech: String,
     val grammarExplanation: String,
     val origin: String,
+    val mentalShortcuts: String = "",
+    val memoryTricks: String = "",
+    val commonPitfalls: String = "",
     val morphologicalVariations: List<String> = emptyList()
 )

@@ -450,8 +450,16 @@ private fun WordExplanationCard(
                 style = MaterialTheme.typography.titleMedium
             )
             Text("Meaning: ${explanation.meaning}")
-            Text("Part of speech: ${explanation.partOfSpeech}")
             Text("Grammar: ${explanation.grammarExplanation}")
+            if (explanation.mentalShortcuts.isNotBlank()) {
+                Text("Mental shortcuts: ${explanation.mentalShortcuts}")
+            }
+            if (explanation.memoryTricks.isNotBlank()) {
+                Text("Memory tricks: ${explanation.memoryTricks}")
+            }
+            if (explanation.commonPitfalls.isNotBlank()) {
+                Text("Common pitfalls: ${explanation.commonPitfalls}")
+            }
             Text("Origin: ${explanation.origin}")
 
             if (explanation.morphologicalVariations.isEmpty() && !isLoadingMorphologicalVariations) {
