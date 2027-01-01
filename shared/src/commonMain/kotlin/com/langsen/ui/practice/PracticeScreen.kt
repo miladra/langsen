@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -435,76 +436,78 @@ private fun WordExplanationCard(
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Word detail", style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = onDismiss) { Text("Close") }
-            }
-
-            Text(
-                text = explanation.word,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text("Meaning: ${explanation.meaning}")
-            Text("Grammar: ${explanation.grammarExplanation}")
-            if (explanation.mentalShortcuts.isNotBlank()) {
-                Text("Mental shortcuts: ${explanation.mentalShortcuts}")
-            }
-            if (explanation.memoryTricks.isNotBlank()) {
-                Text("Memory tricks: ${explanation.memoryTricks}")
-            }
-            if (explanation.commonPitfalls.isNotBlank()) {
-                Text("Common pitfalls: ${explanation.commonPitfalls}")
-            }
-            Text("Origin: ${explanation.origin}")
-
-            if (explanation.morphologicalVariations.isEmpty() && !isLoadingMorphologicalVariations) {
-                OutlinedButton(
-                    onClick = onRequestMorphologicalVariations,
-                    modifier = Modifier.fillMaxWidth()
+        SelectionContainer {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        when {
-                            morphologicalVariationsError != null -> "Retry morphological examples"
-                            hasRequestedMorphologicalVariations -> "Try again"
-                            else -> "Load morphological examples"
-                        }
-                    )
+                    Text("Word detail", style = MaterialTheme.typography.titleSmall)
+                    TextButton(onClick = onDismiss) { Text("Close") }
                 }
-            }
 
-            when {
-                isLoadingMorphologicalVariations -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = explanation.word,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text("Meaning: ${explanation.meaning}")
+                Text("Grammar: ${explanation.grammarExplanation}")
+                if (explanation.mentalShortcuts.isNotBlank()) {
+                    Text("Mental shortcuts: ${explanation.mentalShortcuts}")
+                }
+                if (explanation.memoryTricks.isNotBlank()) {
+                    Text("Memory tricks: ${explanation.memoryTricks}")
+                }
+                if (explanation.commonPitfalls.isNotBlank()) {
+                    Text("Common pitfalls: ${explanation.commonPitfalls}")
+                }
+                Text("Origin: ${explanation.origin}")
+
+                if (explanation.morphologicalVariations.isEmpty() && !isLoadingMorphologicalVariations) {
+                    OutlinedButton(
+                        onClick = onRequestMorphologicalVariations,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        CircularProgressIndicator(Modifier.size(16.dp))
-                        Text("Loading morphological examples…", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            when {
+                                morphologicalVariationsError != null -> "Retry morphological examples"
+                                hasRequestedMorphologicalVariations -> "Try again"
+                                else -> "Load morphological examples"
+                            }
+                        )
                     }
                 }
-                morphologicalVariationsError != null -> {
-                    Text(
-                        morphologicalVariationsError,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                explanation.morphologicalVariations.isNotEmpty() -> {
-                    Text("Morphological examples", style = MaterialTheme.typography.titleSmall)
-                    explanation.morphologicalVariations.forEach { sentence -> Text(sentence) }
-                }
-                hasRequestedMorphologicalVariations -> {
-                    Text(
-                        "No natural morphological examples found.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+
+                when {
+                    isLoadingMorphologicalVariations -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(Modifier.size(16.dp))
+                            Text("Loading morphological examples…", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    morphologicalVariationsError != null -> {
+                        Text(
+                            morphologicalVariationsError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    explanation.morphologicalVariations.isNotEmpty() -> {
+                        Text("Morphological examples", style = MaterialTheme.typography.titleSmall)
+                        explanation.morphologicalVariations.forEach { sentence -> Text(sentence) }
+                    }
+                    hasRequestedMorphologicalVariations -> {
+                        Text(
+                            "No natural morphological examples found.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
